@@ -8,7 +8,8 @@ use crate::fxhash;
 use crate::parser::Context;
 use crate::valveprotos::common::CMsgPlayerInfo;
 use crate::valveprotos::deadlock::{
-    CCitadelUserMsgBossKilled, CCitadelUserMsgHeroKilled, CitadelUserMessageIds,
+    CCitadelUserMsgBossKilled, CCitadelUserMsgDeathReplayData, CCitadelUserMsgHeroKilled,
+    CCitadelUserMsgRecentDamageSummary, CCitadelUserMsgSoulBagPickup, CitadelUserMessageIds,
 };
 use prost::Message;
 use serde_json::{Value, json};
@@ -107,6 +108,8 @@ pub(super) fn record(
             "attacker": actor(ctx, killed.entindex_attacker, heroes, names),
             "assists": assists,
             "victim_team": killed.victim_team_number,
+            // Souls the victim dropped (kill-feed bounty); null if the message omits it.
+            "dropped_souls": killed.killfeed_gold,
             "first_blood": killed.first_blood,
             "killer_ability_id": killed.killer_ability_id,
         })
@@ -132,14 +135,59 @@ pub(super) fn record(
             "killer_ability_id": killed.killer_ability_id,
             "server_game_time": killed.gametime,
         })
+    } else if packet_type == CitadelUserMessageIds::KEUserMsgSoulBagPickup as u32 {
+        let pickup = CCitadelUserMsgSoulBagPickup::decode(data).map_err(io::Error::other)?;
+        json!({
+            "type": "soul_bag_pickup",
+            "tick": ctx.tick(),
+            "game_time": game_time(ctx),
+            "victim": actor(ctx, handle_index(pickup.victim_player), heroes, names),
+            "picker": actor(ctx, handle_index(pickup.pickup_player), heroes, names),
+            "dropped_souls": pickup.killfeed_gold,
+        })
+    } else if packet_type == CitadelUserMessageIds::KEUserMsgRecentDamageSummary as u32 {
+        let summary =
+            CCitadelUserMsgRecentDamageSummary::decode(data).map_err(io::Error::other)?;
+        let Some(lost_gold) = summary.lost_gold else {
+            return Ok(None);
+        };
+        json!({
+            "type": "gold_lost",
+            "source": "recent_damage_summary",
+            "tick": ctx.tick(),
+            "game_time": game_time(ctx),
+            "player_slot": summary.player_slot,
+            "lost_gold": lost_gold,
+            "total_damage": summary.total_damage,
+        })
+    } else if packet_type == CitadelUserMessageIds::KEUserMsgDeathReplayData as u32 {
+        let replay = CCitadelUserMsgDeathReplayData::decode(data).map_err(io::Error::other)?;
+        let Some(summary) = replay.damage_summary else {
+            return Ok(None);
+        };
+        let Some(lost_gold) = summary.lost_gold else {
+            return Ok(None);
+        };
+        json!({
+            "type": "gold_lost",
+            "source": "death_replay",
+            "tick": ctx.tick(),
+            "game_time": game_time(ctx),
+            "player_slot": summary.player_slot,
+            "lost_gold": lost_gold,
+            "total_damage": summary.total_damage,
+            "killer_scorer_entity_index": replay.killer_scorer,
+        })
     } else {
         return Ok(None);
     };
-    for prefix in ["victim", "killer"] {
-        let actor = event
+    for prefix in ["victim", "killer", "picker"] {
+        let Some(actor) = event
             .as_object_mut()
             .and_then(|event| event.remove(prefix))
-            .unwrap_or(Value::Null);
+        else {
+            continue;
+        };
         for field in [
             "account_id",
             "class",

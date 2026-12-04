@@ -16,7 +16,8 @@ use haste::valveprotos::common::{
 };
 use haste::valveprotos::deadlock::{
     CCitadelUserMsgBossKilled, CCitadelUserMsgChatMsg, CCitadelUserMsgHeroKilled,
-    CCitadelUserMsgPostMatchDetails, CMsgMatchMetaDataContents,
+    CCitadelUserMsgDeathReplayData, CCitadelUserMsgPostMatchDetails,
+    CCitadelUserMsgRecentDamageSummary, CCitadelUserMsgSoulBagPickup, CMsgMatchMetaDataContents,
     c_msg_match_meta_data_contents::{MatchInfo, Players},
 };
 use prost::Message;
@@ -423,6 +424,87 @@ fn death_packets_return_only_death_events_in_order() {
             }
         }
     }
+}
+
+#[test]
+fn dropped_souls_are_reported_on_death_and_pickup() {
+    let mut demo = chat_demo();
+    demo.truncate(demo.len() - 3);
+    let hero = CCitadelUserMsgHeroKilled {
+        entindex_victim: Some(10),
+        killfeed_gold: Some(350),
+        ..Default::default()
+    }
+    .encode_to_vec();
+    append_packet(&mut demo, 319, &hero);
+    let no_gold = CCitadelUserMsgHeroKilled {
+        entindex_victim: Some(11),
+        ..Default::default()
+    }
+    .encode_to_vec();
+    append_packet(&mut demo, 319, &no_gold);
+    let pickup = CCitadelUserMsgSoulBagPickup {
+        pickup_player: Some((3 << 14) | 12),
+        victim_player: Some((4 << 14) | 10),
+        killfeed_gold: Some(350),
+    }
+    .encode_to_vec();
+    append_packet(&mut demo, 372, &pickup);
+    demo.extend_from_slice(&[0, 42, 0]);
+    let result = haste::runners::chat_messages::run(std::io::Cursor::new(demo), None).unwrap();
+    let events = result["events"].as_array().unwrap();
+    assert_eq!(events.len(), 3);
+    assert_eq!(events[0]["type"], "player_death");
+    assert_eq!(events[0]["dropped_souls"], 350);
+    assert!(events[1]["dropped_souls"].is_null());
+    assert_eq!(events[2]["type"], "soul_bag_pickup");
+    assert_eq!(events[2]["dropped_souls"], 350);
+    assert_eq!(events[2]["victim_entity_index"], 10);
+    assert_eq!(events[2]["picker_entity_index"], 12);
+    assert!(events[2].get("victim").is_none());
+    assert!(events[2].get("picker").is_none());
+    assert!(events[2].get("killer_uid").is_none());
+}
+
+#[test]
+fn lost_gold_is_reported_from_damage_summaries() {
+    let mut demo = chat_demo();
+    demo.truncate(demo.len() - 3);
+    let summary = CCitadelUserMsgRecentDamageSummary {
+        player_slot: Some(3),
+        total_damage: Some(900),
+        lost_gold: Some(120),
+        ..Default::default()
+    };
+    append_packet(&mut demo, 310, &summary.encode_to_vec());
+    let no_gold = CCitadelUserMsgRecentDamageSummary {
+        player_slot: Some(4),
+        ..Default::default()
+    };
+    append_packet(&mut demo, 310, &no_gold.encode_to_vec());
+    let replay = CCitadelUserMsgDeathReplayData {
+        killer_scorer: Some(7),
+        damage_summary: Some(CCitadelUserMsgRecentDamageSummary {
+            player_slot: Some(5),
+            lost_gold: Some(0),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    append_packet(&mut demo, 333, &replay.encode_to_vec());
+    demo.extend_from_slice(&[0, 42, 0]);
+    let result = haste::runners::chat_messages::run(std::io::Cursor::new(demo), None).unwrap();
+    let events = result["events"].as_array().unwrap();
+    assert_eq!(events.len(), 2);
+    assert_eq!(events[0]["type"], "gold_lost");
+    assert_eq!(events[0]["source"], "recent_damage_summary");
+    assert_eq!(events[0]["player_slot"], 3);
+    assert_eq!(events[0]["lost_gold"], 120);
+    assert_eq!(events[0]["total_damage"], 900);
+    assert_eq!(events[1]["source"], "death_replay");
+    assert_eq!(events[1]["player_slot"], 5);
+    assert_eq!(events[1]["lost_gold"], 0);
+    assert_eq!(events[1]["killer_scorer_entity_index"], 7);
 }
 
 #[test]
