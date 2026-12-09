@@ -1,0 +1,97 @@
+@define sans: Radiance, Retail Demo, Noto Sans, sans-serif;
+@define sansMono: Retail Text Demo, Noto Sans;
+@define serif: Reaver, serif;
+@define block: VALVEPulp, Noto Sans, sans-serif;
+@define oracle: VALVEOracle, Reaver, sans-serif;
+@define catalogFont: Jost, Retail Demo, Noto Sans, sans-serif;
+@define numericSans: Radiance, Retail Demo, Noto Sans, sans-serif;
+@define numericOracle: Gulim, VALVEOracle, Reaver, Noto Sans, sans-serif;
+@define numericBlock: MingLiu, VALVEPulp, Noto Sans, sans-serif;
+@define japaneseBlock: RocknRollOne, Noto Sans, sans-serif;
+
+@font-face {
+	font-family: Radiance;
+	src: url('./radiance-regular.otf') format('opentype');
+	font-display: swap;
+}
+
+@font-face {
+	font-family: Radiance;
+	src: url('./radiance-semibold.otf') format('opentype');
+	font-weight: 600;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: Radiance;
+	src: url('./radiance-bold.otf') format('opentype');
+	font-weight: 700;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: Radiance;
+	src: url('./radiance-regularitalic.otf') format('opentype');
+	font-style: italic;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: Radiance;
+	src: url('./radiance-semibolditalic.otf') format('opentype');
+	font-style: italic;
+	font-weight: 600;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: Radiance;
+	src: url('./radiance-bolditalic.otf') format('opentype');
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Retail Demo';
+	src: url('./retaildemo-regular.otf') format('opentype');
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Retail Text Demo';
+	src: url('./retailtextdemo-regular.otf') format('opentype');
+	font-display: swap;
+}
+
+@font-face {
+	font-family: Reaver;
+	src: url('./reaver-regular.otf') format('opentype');
+	font-display: swap;
+}
+
+@font-face {
+	font-family: VALVEPulp;
+	src: url('./valvepulp-bold.ttf') format('truetype');
+	font-weight: 700;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: VALVEOracle;
+	src: url('./valveoracle-medium.ttf') format('truetype');
+	font-weight: 500;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: Jost;
+	src: url('./jost-regular.ttf') format('truetype');
+	font-display: swap;
+}
+
+@font-face {
+	font-family: RocknRollOne;
+	src: url('./rocknrollone-regular.ttf') format('truetype');
+	font-display: swap;
+}

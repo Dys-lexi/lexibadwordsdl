@@ -3,6 +3,27 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+	css: {
+		postcss: {
+			plugins: [
+				{
+					postcssPlugin: 'font-stack-definitions',
+					Once(root, { rule }) {
+						const stacks = rule({ selector: ':root' });
+						root.walkAtRules('define', (definition) => {
+							const match = /^([\w-]+):\s*(.+)$/.exec(definition.params);
+							if (!match) throw definition.error('Expected @define name: font stack;');
+
+							const [, name, value] = match;
+							stacks.append({ prop: `--${name}`, value, source: definition.source });
+							definition.remove();
+						});
+						if (stacks.nodes.length) root.append(stacks);
+					}
+				}
+			]
+		}
+	},
 	plugins: [
 		sveltekit({
 			experimental: {
