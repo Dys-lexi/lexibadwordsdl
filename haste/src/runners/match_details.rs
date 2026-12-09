@@ -114,6 +114,7 @@ impl MatchInfo {
                     "kills": player.kills,
                     "deaths": player.deaths,
                     "assists": player.assists,
+                    "souls": player.net_worth,
                 })
             })
             .collect();
