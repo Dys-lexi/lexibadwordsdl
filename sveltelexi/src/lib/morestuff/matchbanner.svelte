@@ -58,8 +58,9 @@
 </script>
 
 <button class="CitadelMatchHistoryBlockLarge" class:win={result === 'Win'} class:loss={result === 'Loss'}>
-<div style="max-height: 100%; position: relative">
 <div class="teamStripe"></div>
+<div style="max-height: 100%; position: relative">
+
 	<div class="shovestufftorightandleft">
 		<div class="match-details">
 			{#if match}

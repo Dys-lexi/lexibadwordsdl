@@ -94,6 +94,9 @@
     background-color: pink;
 } */
  .teamStripe{
+    /* position: absolute;
+    top:0px;
+    left:0px; */
     width:100%; height:6px;
     min-height: 6px;
     background-color: linear-gradient(to bottom, #000000, #606060);
