@@ -58,7 +58,7 @@
 </script>
 
 <button class="CitadelMatchHistoryBlockLarge" class:win={result === 'Win'} class:loss={result === 'Loss'}>
-<div style="max-height: 100%">
+<div style="max-height: 100%; position: relative">
 <div class="teamStripe"></div>
 	<div class="shovestufftorightandleft">
 		<div class="match-details">
@@ -99,6 +99,7 @@
 			{/if}
 		</div>
 		{#if player?.class_id != null}
+		<div>
 			<dl-hero-card
 				show-branding
 				hero-id={player.class_id}
@@ -106,7 +107,9 @@
 				border-none="true"
 				rounded="true"
 				background="transparent"
+				class="herothing"
 			></dl-hero-card>
+			</div>
 		{/if}
 	</div>
 </div>
