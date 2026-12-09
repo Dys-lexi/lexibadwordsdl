@@ -63,7 +63,7 @@
   import yamatoLogo from "$lib/images/yamato_bg_psd.png";
   // import copylogo from "$lib/images/copy.svg";
 
-  export { ClassLogo, Logo,copy ,lucky,deadLogo,arrow};
+  export { ClassLogo, Logo,copy ,lucky,deadLogo,arrow,team3,team2};
 
   export const defaultmatch: matchdata = {
     duration_s: 512,
@@ -171,3 +171,12 @@
 #<svg width="217" height="201" viewBox="0 0 217 201" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M117.604 200.096L92.0545 174.387L147.48 118.241L0.713455 118.241L0.713455 81.9502L147.48 81.9502L92.0545 25.8048L117.604 0.0957046L216.098 100.096L117.604 200.096Z" fill="white"/>
 </svg>{/snippet}
+{#snippet team2()}
+<svg width="96" height="100" viewBox="0 0 96 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M47.5547 0L58.3703 16.713L76.944 9.54915L75.8703 29.4275L95.1075 34.5491L82.5547 50L95.1075 65.4509L75.8703 70.5725L76.944 90.4509L58.3703 83.287L47.5547 100L36.7391 83.287L18.1654 90.4509L19.2391 70.5725L0.00186157 65.4509L12.5547 50L0.00186157 34.5491L19.2391 29.4275L18.1654 9.54915L36.7391 16.713L47.5547 0Z" fill="#4365A8"/>
+</svg>{/snippet}
+{#snippet team3()}
+<svg width="96" height="100" viewBox="0 0 96 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M47.5547 0L58.3703 16.713L76.944 9.54915L75.8703 29.4275L95.1075 34.5491L82.5547 50L95.1075 65.4509L75.8703 70.5725L76.944 90.4509L58.3703 83.287L47.5547 100L36.7391 83.287L18.1654 90.4509L19.2391 70.5725L0.00186157 65.4509L12.5547 50L0.00186157 34.5491L19.2391 29.4275L18.1654 9.54915L36.7391 16.713L47.5547 0Z" fill="#CB810C"/>
+</svg>
+{/snippet}

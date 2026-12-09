@@ -135,7 +135,7 @@
 .match-details{
         display: flex;
     flex-direction: column;
-    justify-content: center;
+    /* justify-content: center; */
     align-items: flex-start;
     gap: 4px;
     min-width: 0;
@@ -166,4 +166,67 @@
     max-height: 100%;
     flex-shrink: 0;
     pointer-events: none;
+}
+
+.match-stats {
+    display: flex;
+    gap: 2px;
+}
+
+.match-stat {
+    display: relative;
+    /* place-items: center; */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 20px;
+    
+    
+    
+    font-variant-numeric: tabular-nums;
+}
+.match-stat-burst{
+    position: absolute;
+    z-index: -0;
+    
+
+    /* transform: translate(-50%,-50%); */
+
+}
+
+.prettyanimation{
+   
+    animation: QuestGroove 2000ms ease-out;
+     animation-iteration-count: infinite;
+}
+.match-stat-value{
+    z-index: 1;
+     text-shadow: 0 0 5px black;
+}
+
+.match-stat-burst svg {
+    display: block;
+    width: 1.65rem;
+    height: 1.65rem;
+    filter: brightness(0.8);
+}
+
+
+
+@keyframes QuestGroove {
+    0%, 25% {
+        transform: rotateZ(-3deg);
+    }
+
+    26%, 50% {
+        transform: rotateZ(2deg);
+    }
+
+    51%, 75% {
+        transform: rotateZ(-1deg);
+    }
+
+    76%, 100% {
+        transform: rotateZ(0deg);
+    }
 }

@@ -35,11 +35,13 @@
 			Promise.resolve(initial.match_ids)
 				.then((result) => {
 					Object.assign(skellyresults, result, { loading: false });
-					resetpls++;
 					console.log('yipee');
 				})
 				.catch(() => {
 					Object.assign(skellyresults, { status: 500, loading: false });
+			})
+			.finally(() => {
+				resetpls++;
 				});
 			Promise.resolve(initial.profile)
 				.then((result) => {
@@ -56,7 +58,7 @@
 	async function loadmore(stateChanger: StateChanger) {
 		// console.log("tried to load more",resetpls)
 
-		if ((!resetpls && initial.promise) || shouldshow >= skellyresults.match_ids.length) {
+		if (shouldshow >= skellyresults.match_ids.length) {
 			// console.log("here")
 			stateChanger.complete();
 			return;
@@ -87,11 +89,19 @@
 		<!-- </div> -->
 	{/each}
 </div>
-<InfiniteLoading
-	on:infinite={(event) => loadmore(event.detail)}
-	distance={300}
-	identifier={resetpls}
-/>
+{#if initial.promise && !resetpls}
+	<div role="status">Fetching matches</div>
+{:else}
+	<InfiniteLoading
+		on:infinite={(event) => loadmore(event.detail)}
+		distance={900}
+		identifier={resetpls}
+	>
+		<svelte:fragment slot="spinner">
+			<span role="status">Fetching matches</span>
+		</svelte:fragment>
+	</InfiniteLoading>
+{/if}
 
 <svelte:head>
 	<meta property="og:title" content={`LexiSlurs${skellyresults.status}`} />
