@@ -2,7 +2,7 @@
 
 	.matchholder {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(200px, calc(50% - 5px)), 300px));
+		grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 5px)), 1fr));
 		gap: 10px;
 	}
 
@@ -29,6 +29,12 @@
 
 .CitadelMatchHistoryBlockLarge
 {
+        display: flex;
+    flex-direction: column;
+    /* justify-content: center; */
+    /* gap: 4px; */
+    min-width: 0;
+    padding:0px;
     /* --result-color: #c1b7a4; */
     /* border-inline-start: 3px solid var(--result-color); */
     font-family: var(--sans);
@@ -42,6 +48,8 @@
 	flex-direction: column;
     /* margin-right: 10px; */
     border-radius: 5px;
+    gap: 0px;
+    border:none;
     overflow:hidden;
 }
 
@@ -97,6 +105,7 @@
     /* position: absolute;
     top:0px;
     left:0px; */
+    top:0px;
     width:100%; height:6px;
     min-height: 6px;
     background-color: linear-gradient(to bottom, #000000, #606060);
@@ -130,14 +139,6 @@
     right:0px;
 }
 
-.CitadelMatchHistoryBlockLarge  {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    min-width: 0;
-    /* padding: 8px 12px; */
-}
 
 .match-details{
         display: flex;
@@ -208,7 +209,7 @@
 }
 .match-stat-value{
     z-index: 1;
-     text-shadow: 0 0 5px black;
+     text-shadow: 0 0 2px black;
 }
 
 .match-stat-burst svg {

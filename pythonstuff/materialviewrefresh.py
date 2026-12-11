@@ -3,8 +3,8 @@ import threading
 import time
 
 def refreshmaterials():
+    time.sleep(3600)
     while True:
-        
         print("refreshing view")
         with querywrapper() as query:
             query.execute("SELECT matviewname FROM pg_matviews")

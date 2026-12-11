@@ -51,7 +51,7 @@
 					? 'Win'
 					: 'Loss'
 	);
-	const colours = ["rgb(200, 84, 84)","gray","rgb(180,180,0)"]
+	const colours = ["rgb(230, 84, 84)","gray","rgb(180,180,0)"]
 	const modes: Record<string, string> = { Normal: 'Standard', StreetBrawl: 'Street Brawl' };
 	const mode = $derived(match?.match_mode === 'Ranked' ? 'Ranked' : modes[match?.game_mode ?? '']);
 	const date = $derived(match?.unix ? new Date(match.unix * 1000) : undefined);

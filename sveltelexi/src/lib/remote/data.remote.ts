@@ -243,12 +243,16 @@ export const logtimeline = query(v.string(), async (steam64) => {
 	return timeline;
 });
 
-export const getmatchids = query(v.pipe(v.number(), v.integer()), async (account_id) => {
+export const getmatchids = query(v.object({
+	account_id: v.number(),
+	offset: v.number(),
+	limit: v.number()
+}), async (data) => {
 	let status = 500;
 	try {
 		const response = await fetch(`${API_URL}/match_ids`, {
 			method: 'POST',
-			body: JSON.stringify({ account_id }),
+			body: JSON.stringify(data),
 			headers: { 'Content-Type': 'application/json' }
 		});
 		status = response.status;
@@ -256,7 +260,7 @@ export const getmatchids = query(v.pipe(v.number(), v.integer()), async (account
 			// error(500);
 			return {match_ids: [],status}
 		}
-		return { match_ids: v.parse(v.array(v.pipe(v.number(), v.integer())), await response.json()),status };
+		return { match_ids: await response.json(), status };
 	} catch {
 		return {match_ids: [],status}
 	}

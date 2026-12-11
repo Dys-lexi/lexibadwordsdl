@@ -4,17 +4,18 @@
 	import './Page.css';
 	import Profile from '$lib/morestuff/profile.svelte';
 	import Matchbanner from '$lib/morestuff/matchbanner.svelte';
+	import { getmatchids } from '$lib/remote/data.remote';
 	import { page } from '$app/state';
 
 	import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
 	import { onMount } from 'svelte';
 	import { untrack } from 'svelte';
-	import { search } from '$lib/remote/data.remote';
+	// import { search } from '$lib/remote/data.remote';
 	// let person = await(search({name:page.params.userid??= "",querycount:10,strict:true}))
 	import type { PageData } from './$types';
 	let { data }: { data: PageData } = $props();
 	// let output = $derived(data.match_ids);
-	let skellyresults = $state({
+	const skellyresults = $state({
 		match_ids: [] as number[],
 		actualmatches: [] as Record<number, number>,
 		loading: true,
@@ -27,6 +28,7 @@
 	if (!initial.promise) {
 		// console.log("woa here")
 		Object.assign(skellyresults, initial.match_ids, initial.profile, { loading: false });
+		// skellyresults = $derived({...skellyresults,loading:false})
 		// console.log(skellyresults)
 		// console.log(initial)
 	} else {
@@ -34,8 +36,36 @@
 		onMount(() => {
 			Promise.resolve(initial.match_ids)
 				.then((result) => {
-					Object.assign(skellyresults, result, { loading: false });
-					console.log('yipee');
+				skellyresults.match_ids = [...skellyresults.match_ids,...result.match_ids]
+				skellyresults.loading = false;					console.log('yipee');
+				
+				})
+				.catch(() => {
+					Object.assign(skellyresults, { status: 500, loading: false });
+			})
+			.finally(() => {
+				resetpls++;
+			// 	Promise.resolve(getmatchids({ account_id:parseInt(page.params.userid??= ""),offset:80,limit:0 }))
+			// 	.then((result) => {
+			// 	skellyresults.match_ids = [...skellyresults.match_ids,...result.match_ids]
+			// 	skellyresults.loading = false;					console.log('yipee');
+				
+			// 	})
+			// 	.catch(() => {
+			// 		Object.assign(skellyresults, { status: 500, loading: false });
+			// })
+			// .finally(() => {
+			// 	resetpls++;
+			// 	});
+				});
+							Promise.resolve(initial.more_match_ids)
+				.then((result) => {
+					if (result != undefined){
+						skellyresults.match_ids = [...skellyresults.match_ids,...result.match_ids]
+
+					}
+
+					console.log('yipee2');
 				})
 				.catch(() => {
 					Object.assign(skellyresults, { status: 500, loading: false });
@@ -43,13 +73,29 @@
 			.finally(() => {
 				resetpls++;
 				});
-			Promise.resolve(initial.profile)
-				.then((result) => {
-					Object.assign(skellyresults, result, { loading: false });
-				})
-				.catch(() => {
-					Object.assign(skellyresults, { status: 500, loading: false });
-				});
+				
+			// 	Promise.resolve(initial.more_match_ids)
+			// 	.then((result) => {
+			// 		if (result != undefined){
+			// 			skellyresults.match_ids = [...skellyresults.match_ids,...result.match_ids]
+
+			// 		}
+
+			// 		console.log('yipee2');
+			// 	})
+			// 	.catch(() => {
+			// 		Object.assign(skellyresults, { status: 500, loading: false });
+			// })
+			// .finally(() => {
+			// 	resetpls++;
+			// 	});
+			// Promise.resolve(initial.profile)
+			// 	.then((result) => {
+			// 		Object.assign(skellyresults, result, { loading: false });
+			// 	})
+			// 	.catch(() => {
+			// 		Object.assign(skellyresults, { status: 500, loading: false });
+			// 	});
 		});
 	}
 	console.log(skellyresults.status);
@@ -63,7 +109,7 @@
 			stateChanger.complete();
 			return;
 		}
-		shouldshow++;
+		shouldshow+=Math.min(2,skellyresults.match_ids.length-shouldshow)
 		// const gen = reloadKey;
 		// const justloaded: {statuscode:number,videos:Array<Video>} =
 		// 	await morevideos({ mostrecentindex: videos.at(-1)?.id ?? -1, filters: activeFilters })

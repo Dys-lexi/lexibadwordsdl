@@ -15,7 +15,8 @@ from steamid_converter import Converter
 from flask import Flask, jsonify, request, send_from_directory, send_file, Response
 from waitress import serve
 print("hello world")
-
+nextlucky = {"running":False,"lucky":[]}
+lock = threading.Lock()
 
 @cached(cache=TTLCache(maxsize=1024, ttl=900))
 def toaccountid(steamid):
@@ -32,7 +33,7 @@ def toaccountid(steamid):
 @cached(cache=TTLCache(maxsize=1000, ttl=3600))
 def mostrecentmatch(account_id):
     with querywrapper() as query:
-        query.execute("SELECT match_id, unix FROM mostrecentmatch WHERE account_id = %s", (account_id,))
+        query.execute("SELECT p.match_id, m.unix FROM playermatches p INNER JOIN match m ON m.match_id = p.match_id WHERE account_id = %s ORDER BY match_id DESC LIMIT 1", (account_id,))
         row = query.fetchone()
         return {"match_id": row[0], "unix": row[1]} if row else {}
 @cached(cache=TTLCache(maxsize=1000, ttl=3600))
@@ -44,7 +45,7 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
     selectstring = "SELECT p.account_id, p.personaname, p.avatar, p.profileurl, m.matches AS matchcount FROM players AS p LEFT JOIN playermatchcount AS m ON m.account_id = p.account_id"  
     if not name and not output:
         with querywrapper() as query:
-            query.execute(f"SELECT * FROM noname")
+            query.execute(f"SELECT * FROM noname ORDER BY matchcount DESC")
             output = list(query.fetchall())
     if len(name) <= 2 and not output:
         with querywrapper() as query:
@@ -89,11 +90,13 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
 # print(searchforplayer("[U:1:1028429733]"))
 # print(json.dumps(searchforplayer("soft cl"),indent=4))
 @cached(cache=TTLCache(maxsize=1024, ttl=900))
-def getmatchids(account_id):
+def getmatchids(account_id,limit,offset):
+    now = time.time()
     with querywrapper() as query:
-        now = time.time()
-        query.execute("SELECT match_id FROM playermatches WHERE account_id = %s ORDER BY match_id DESC",(account_id,))
-        print(time.time() - now)
+        
+        # print("hereish",account_id,limit,offset)
+        query.execute("SELECT match_id FROM playermatches WHERE account_id = %s ORDER BY match_id DESC LIMIT %s OFFSET %s",(account_id,limit or 9999999,offset or 0))
+        # print("eee",time.time() - now,"hereish",account_id,limit,offset)
         return list(map(lambda x: x[0],query.fetchall()))
 
 def getmatchinfo(match_id):
@@ -167,7 +170,8 @@ def accountidormatchid(request):
 @app.before_request
 def before_request():
     # print("woag")
-    print("request made to",request.base_url)
+    # print("request made to",request.base_url)
+    pass
 
 
 @app.route("/search",methods=["POST","GET"])
@@ -190,8 +194,9 @@ def match_ids():
     if not id:
         return {}, 404
     # print("here")
-    matchids = getmatchids(id)
-    print("here")
+    request.get_json().get("account_id")
+    matchids = getmatchids(id,request.get_json().get("limit"),request.get_json().get("offset"))
+    # print("here")
     # time.sleep(5)
     return matchids, 200 if matchids else 404
 
@@ -249,9 +254,36 @@ def recentmatch():
     # return Response(yeilder(), mimetype="application/x-ndjson")
     return mostrecentmatch(str(id))
 
-@app.route("/lucky")
+
+def getnextlucky():
+    global nextlucky
+    with lock:
+        if nextlucky["running"]:
+            return
+        nextlucky["running"] = True
+    with querywrapper() as query:
+        # print("Here")
+        query.execute("SELECT account_id, matches FROM playermatchcount")
+        stuff = query.fetchall()
+        # print("here2",len(stuff))
+    who = random.choices(stuff,list(map(lambda b: min(b[1],30),stuff)),k=1000-len(nextlucky))
+    # print("here3")
+    with lock:
+        nextlucky["lucky"].extend(list(map(lambda x: x[0],who)))
+        nextlucky["running"] = False
+getnextlucky()
+@app.route("/lucky",methods=["GET"])
 def lucky():
-    return "1028429733"
+    with lock:
+        # print(bool(nextlucky["lucky"]),nextlucky["lucky"])
+        if len(nextlucky["lucky"]) < 100:
+            threading.Thread(target=getnextlucky, daemon=True).start()
+        # print("YIPPEEE",nextlucky["lucky"][0])
+        return str(nextlucky["lucky"].pop(0)), 200
+    # getnextlucky()
+    # with lock:
+    #     return str(nextlucky["lucky"].pop(0)), 200
+    
 
 @app.errorhandler(404)
 def not_found(e):

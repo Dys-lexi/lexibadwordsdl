@@ -52,7 +52,7 @@
 
 
   <svelte:head>
-	<title>LexiSlurs</title>
+	<title>LexiDeadlock</title>
 
 	  <link rel="icon" href={faviconUrl} />
   </svelte:head>
