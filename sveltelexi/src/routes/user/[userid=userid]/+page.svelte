@@ -115,7 +115,7 @@
 		});
 	}
 	// console.log(skellyresults.status);
-	let shouldshow: number = $state(fakematchcount);
+	let shouldshow: number = $state(0);
 
 	async function loadmore(stateChanger: StateChanger) {
 		// console.log("tried to load more",resetpls)
