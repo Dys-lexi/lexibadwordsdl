@@ -4,6 +4,7 @@
 	import './Page.css';
 	import Profile from '$lib/morestuff/profile.svelte';
 	import Matchbanner from '$lib/morestuff/matchbanner.svelte';
+	import Iwanttorenderchatmessages from '$lib/morestuff/iwanttorenderchatmessages.svelte';
 	import { getmatchids } from '$lib/remote/data.remote';
 	import { page } from '$app/state';
 	import type { Playerdeadlock } from '$lib/morestuff/types';
@@ -24,7 +25,7 @@
 		status: 570,
 		data: [{}] as Playerdeadlock[]
 	});
-
+	let account_id = $derived(parseInt((page.params.userid ??= '')))
 	let resetpls = $state(0);
 	const initial = untrack(() => data);
 	let selected = $state<number>();
@@ -137,31 +138,31 @@
 </script>
 
 <!-- {skellyresults.match_ids.length} -->
-<Profile account_id={parseInt((page.params.userid ??= ''))} />
+<Profile account_id={account_id} />
 
 <div class="matchholder" bind:this={matchGrid}>
 	{#each skellyresults.match_ids.slice(0, shouldshow) as match_id, i}
-		<button class="contentsdisplay matchholder" class:selcetedmatch={selected === i} style = {`grid-row-start:${rowoverride}; grid-row-end:${rowoverride}`}>
+		<div class="contentsdisplay matchholder" class:selcetedmatch={selected === i} style = {selected === i ?`grid-row-start:${rowoverride}; grid-row-end:${rowoverride}` : ""}>
 			<Matchbanner
 				{match_id}
-				account_id={parseInt((page.params.userid ??= ''))}
+				account_id={account_id}
 				onclick={(event) => {
 					const clickedTop = event.currentTarget.getBoundingClientRect().top;
 					const rowsAbove = new Set<number>();
-					for (const card of matchGrid.querySelectorAll(':scope > button > button')) {
+					for (const card of matchGrid.querySelectorAll(':scope > div > button')) {
 						const top = card.getBoundingClientRect().top;
 						if (top < clickedTop) rowsAbove.add(top);
 					}
-					console.log(rowsAbove.size + 1,match_id);
+					// console.log(rowsAbove.size + 1,match_id);
 					rowoverride = rowsAbove.size+1
 					selected = i;
 				}}
 			/>
-			{#if (selected === i)}
-			<div class="chatmessageholder"></div>
-					underwear
+				{#if (selected === i)}
+			<div class="chatmessageholder"><Iwanttorenderchatmessages account_id = {account_id} {match_id} /></div>
+					
 			{/if}
-		</button>
+		</div>
 	{/each}
 </div>
 <!-- {#if initial.promise && !resetpls}

@@ -345,7 +345,7 @@ export const pullinfo = query(	v.object({
 		querycolumn: v.string(),
 		querytable: v.string()
 	}), async (data) => {
-	// console.log("meow")
+	// console.log("meow",data.querytable)
 	let status = 500;
 	let output = {}
 	try {

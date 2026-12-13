@@ -274,8 +274,31 @@
 }
 .selcetedmatch {
 	display: grid;
-	color: red;
+	/* color: red; */
 	/* justify-self: start */
 	grid-column-start: 1 !important;
 	grid-column-end: -1 !important;
+}
+
+.chatmessageholder{
+    grid-column-start:2;
+    grid-column-end: -1;
+    /* background-color: */
+}
+
+
+.name{
+    /* width:200px; */
+    display: flex;
+    align-items: center;
+      font-family: var(--oracle);
+    font-weight: semi-bold;
+    flex-direction: row-reverse;
+}
+
+.fucking_css_fucking_grids{
+    display:grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 5px;
+    /* grid-template-rows: auto; */
 }

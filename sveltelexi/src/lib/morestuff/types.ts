@@ -117,4 +117,18 @@ export type matchdata = {
     winning_team: number | null
 }
 
+export type chatmessage = {
+      account_id: number,
+      all_chat: boolean,
+      assists: number,
+      chat_number: number,
+      deaths: number,
+      game_time: number,
+      kills: number,
+      match_id: number,
+      souls: number,
+      text: string,
+      tick: number
+}
+
 export type Stats = Record<string,number>

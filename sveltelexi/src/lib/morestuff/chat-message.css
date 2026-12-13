@@ -1,0 +1,99 @@
+@import "../fonts/fonts.css";
+
+.deadlock-chat {
+  --paper-top: #e8e4ea;
+  --paper-bottom: #e8e4ea;
+  --tail-image: url("../images/chat_arrow_png.png");
+  display: inline-block;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: min(90px, calc(100% - 26px));
+  max-width: min(240px, calc(100% - 26px));
+  /* margin-left: 26px; */
+  padding: 8px 10px 6px 12px;
+  color: #0c0c0c;
+  font: bold 15px/15px VALVEOracle, Reaver, sans-serif;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  animation: deadlock-chat-appear 300ms ease-out;
+  transform:translate(-10px,0px)
+}
+.chatmessageholder{
+  display:flex;
+  align-items: center;
+}
+.deadlockchaticon{
+  z-index:1;
+   /* box-shadow: 0px 3px 3px rgba(255,255,255,0.3); */
+}
+.deadlock-chat.allchat {
+  --paper-top: #dfc5bd;
+  --paper-bottom: #dfc5bd;
+}
+
+.deadlock-chat::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid #0c0c0c;
+  border-radius: 3px;
+  background: url("../images/chat_texture_png.png") center / cover,
+    linear-gradient(var(--paper-top), var(--paper-bottom));
+  background-blend-mode: multiply;
+  box-shadow: 3px 3px #0c0c0c;
+  animation: deadlock-chat-groove 4s steps(2, end) infinite;
+}
+
+.deadlock-chat.allchat::before {
+  animation-duration: 2s;
+  animation-direction: alternate;
+}
+
+/* .deadlock-chat::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 17px;
+  height: 26px;
+  transform-origin: bottom center;
+  transform: translate(-50%, -100%) rotate(-90deg);
+  background: var(--tail-image) center / 100% 100%, var(--paper-bottom);
+  background-blend-mode: multiply;
+  mask: var(--tail-image) center / 100% 100%;
+  pointer-events: none;
+} */
+/* 
+.deadlock-chat[data-side="right"] {
+  margin-left: 0;
+  margin-right: 26px;
+}
+
+.deadlock-chat[data-side="right"]::after {
+  left: calc(100% - 2px);
+  transform: translate(-50%, -100%) scaleX(-1) rotate(-90deg);
+} */
+
+@keyframes deadlock-chat-appear {
+  from { opacity: 0; }
+  50% { transform: translate(5px, 5px); }
+  to { opacity: 1; }
+}
+
+@keyframes deadlock-chat-groove {
+  0%, 100% { transform: rotate(-1deg) skewX(9deg); }
+  25% { transform: rotate(1deg) skewX(3deg); }
+  50% { transform: rotate(-1deg) skewX(7deg); }
+  75% { transform: skewX(-5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deadlock-chat,
+  .deadlock-chat::before {
+    animation: none;
+  }
+}

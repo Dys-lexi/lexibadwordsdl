@@ -72,14 +72,15 @@
 	const date = $derived(match?.unix ? new Date(match.unix * 1000) : undefined);
 </script>
 
-<div
+<button
 
-	// {onclick}
+	{onclick}
 	class={`CitadelMatchHistoryBlockLarge ${match_id && match && match.unix ? "" : "skellyTheskeleton"}`}
 	class:win={result === 'Win'}
 	class:loss={result === 'Loss'}
 >
 <!-- {index} -->
+ <!-- {match_id} -->
 	<div class="teamStripe"></div>
 	<div style="max-height: 100%; position: relative">
 		<div class="shovestufftorightandleft">
@@ -139,4 +140,4 @@
 			{/if}
 		</div>
 	</div>
-</div>
+</button>

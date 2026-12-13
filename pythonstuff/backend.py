@@ -54,8 +54,10 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
         # print(f"{name} {time.time() - now:.3f}")
         # return list(map(lambda x: ({"account_id":x[0],"personaname":x[1],"avatar":x[2],"profileurl":x[3],"match_count":x[4]}),output))
         # return []
+
     if not (accountid := toaccountid(name)) and len(name.rsplit("id/")) == 2 and not strict and not output:
         with querywrapper() as query:
+            print(f"{name.rsplit("id/",1)[1].replace("/","")}")
             query.execute(f"{selectstring} WHERE p.profileurl LIKE %s",(f"https://steamcommunity.com/id/{name.rsplit("id/",1)[1].replace("/","")}/",))
             output = query.fetchone()
             # print("here1",output)
@@ -64,8 +66,8 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
             query.execute(f"{selectstring} WHERE p.account_id = %s",(accountid,))
             output = query.fetchone()   
             # print("HERE")
-            if not output:
-                output = (0,"Unknown","fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb","https://store.steampowered.com/",[])
+            # if not output:
+            #     output = (0,"Unknown","fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb","https://store.steampowered.com/",[])
     # else: output = None
     if output:
         output = [output] if type(output) != list else output
@@ -140,7 +142,6 @@ def getevents(account_id,match_id=False):
         return functools.reduce(lambda a,b: {**a,b[rows["events"].index("match_id")]:[*a.get(b[rows["events"].index("match_id")],[]),dict(zip(rows["events"],b,strict=True))]} , query.fetchall(),{})
 
 
-
 def statsc():
     print("here")
     counts = {}
@@ -181,7 +182,7 @@ def search():
     if not querycount:
         return searchforplayer((request.args.get("name") or request.get_json()["name"]).lower())
     else:
-        return {"querycount":querycount,"data":searchforplayer((request.args.get("name") or request.get_json()["name"]).lower())}
+        return {"querycount":querycount,"data":searchforplayer((request.args.get("name") or request.get_json()["name"]))}
 @app.route("/chat",methods=["POST","GET"])
 def messages():
     id, column = accountidormatchid(request)
@@ -216,7 +217,7 @@ def getmantchinfo():
     if not id:
         return {}, 404
     # time.sleep(5)
-    # print("here")
+    print("here matchinfo")
     return getmatchinfo(id)
 @app.route("/items",methods=["POST","GET"])
 def items():
@@ -258,6 +259,18 @@ def recentmatch():
     # return Response(yeilder(), mimetype="application/x-ndjson")
     return mostrecentmatch(str(id))
 
+@app.route("/chatmessages",methods=["POST","GET"])
+def chatmessage():
+    id, column = accountidormatchid(request)
+    # def yeilder():
+    #     yield json.dumps(player := searchforplayer(account_id,strict=True)) + "\n"
+    #     if not player[0]:
+    # print("I eat socks")
+    #         return 
+    #     yield json.dumps(gething("chat",account_id))
+    # return Response(yeilder(), mimetype="application/x-ndjson")
+    # print(list(gething("chat",str(id),column).keys()))
+    return gething("chat",str(id),column)[id]
 
 def getnextlucky():
     global nextlucky

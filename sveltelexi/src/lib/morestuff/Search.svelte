@@ -66,13 +66,15 @@
 			matches[0].personaname.toLocaleLowerCase().includes(username.toLocaleLowerCase());
 		// I don't want that check anymore as I like the steamid being the url :)
 		// nvm this check has a use
-		const id = match ? matches[0].account_id.toString() : null;
+		const id =   matches.length && matches[0].account_id.toString() || null 
 		if (id === null) {
+			console.log("wqidjwqidwq")
 			return;
 		}e.preventDefault();
 		inputRef?.blur();
 		// console.log(id,"weewqewq",matches[0])
 		await goto(`/user/${id.trim()}`);
+		// return
 	}
 
 	async function onsuggest(id: string, name: string) {
