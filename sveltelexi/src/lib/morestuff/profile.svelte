@@ -24,9 +24,9 @@
 	let mostrecentmatch = $derived(
 		pullinfo({ queryparam: account_id, querycolumn: 'account_id', querytable: 'recentmatch' })
 	);
-	let matchcount = $derived(
-		pullinfo({ queryparam: account_id, querycolumn: 'account_id', querytable: 'match_ids' })
-	);
+	// let matchcount = $derived(
+	// 	pullinfo({ queryparam: account_id, querycolumn: 'account_id', querytable: 'match_ids' })
+	// );
 	//   let {steam64, profiledefault = {} as Userdetails, recall = 3600 as number} = $derived(things)
 
 	// let profilestuff: Userdetails}
@@ -108,7 +108,7 @@
 				{:catch error}
 	
 				{/await} -->
-			{#await matchcount then { data }}
+			<!-- {#await matchcount then { data }}
 				{#if v.is(matchIds, data)}
 					<div class="badwordcounterw">
 						{data.length}
@@ -116,8 +116,8 @@
 					</div>
 				{/if}
 			{:catch error}
-				<!-- could not load profile for {steam64} {error.message} -->
-			{/await}
+			 could not load profile for {steam64} {error.message} 
+			{/await} -->
 
 			{#await mostrecentmatch then { data }}
 				{#if is(datedMatch, data)}

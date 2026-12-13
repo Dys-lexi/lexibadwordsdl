@@ -9,10 +9,12 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	let {
 		match_id,
-		account_id
+		account_id,
+		matchthing = defaultmatch
 	}: {
 		match_id: number;
 		account_id: number;
+		matchthing?: matchdata;
 	} = $props();
 	// let match = $state<matchdata | null>(defaultmatch);
 	const request = $derived.by(() => {
@@ -22,59 +24,72 @@
 			querytable: 'chatmessages'
 		});
 	});
-	const match = $derived.by(() => {
-		return pullinfo({
-			queryparam: match_id,
-			querycolumn: 'match_id',
-			querytable: 'matchinfo'
-		});
-	});
-	const matchinfo = $derived.by((): matchdata | null => {
-		console.log('yippee', match_id);
+	// console.log(matchthing)
+	// const match = $derived.by(() => {
+	// 	return pullinfo({
+	// 		queryparam: match_id,
+	// 		querycolumn: 'match_id',
+	// 		querytable: 'matchinfo'
+	// 	});
+
+	// console.log("I eat socks")
+	const chatmessages = $derived.by((): Array<chatmessage> | null => {
+		// console.log('yippee', match_id);
 		if (match_id) {
 			//
-			const response = match.current;
+			const response = request.current;
 
 			if (response === undefined) return null;
-			console.log(response.data);
+			// console.log(response.data);
 			if (response.status !== 200) return null;
-			return response.data as matchdata;
+			return response.data as Array<chatmessage>;
 		} else {
 			// return {...defaultmatch,players:{...defaultmatch.players,account_id:defaultmatch.players["0"]}};
 			return null;
 		}
 	});
-	// console.log("I eat socks")
-	const chatmessages = $derived.by((): Array<chatmessage> => {
-		console.log('yippee', match_id);
-		if (match_id) {
-			//
-			const response = request.current;
 
-			if (response === undefined) return [];
-			console.log(response.data);
-			if (response.status !== 200) return [];
-			return response.data as Array<chatmessage>;
-		} else {
-			// return {...defaultmatch,players:{...defaultmatch.players,account_id:defaultmatch.players["0"]}};
-			return [];
-		}
-	});
+	const smallest = $derived(
+		chatmessages?.length
+			? Math.min(
+					0,
+					chatmessages.reduce((min, message) => Math.min(min, message.game_time), Infinity)
+				)
+			: 0
+	);
 	// $effect(() => {console.log(chatmessages[0])})
 </script>
 
 <div>
 	<!-- YIPPEEE -->
-	 <div class="fucking_css_fucking_grids">
-	{#each chatmessages as message, i}
-		<!-- <div class="displayamessage" > -->
-			<div class="name" style={message.account_id == account_id ? `color:#99FFD6;` : "color:#FFEFD7;"}>{matchinfo?.players?.[message.account_id]?.personaname ?? "IDK"}</div>
-			{@render ChatMessage(
-				message.text,
-				message.all_chat,
-				matchinfo?.players?.[message.account_id]?.class_id ?? 56
-			)}
-		<!-- </div> -->
-	{/each}
+	 {#if chatmessages != null && chatmessages.length != 0}
+	<div class="fucking_css_fucking_grids">
+		{#each chatmessages as message, i}
+			<!-- <div class="displayamessage" > -->
+			<div
+				class="name"
+				style={message.account_id == account_id ? `color:#99FFD6;` : 'color:#FFEFD7;'}
+			>
+				{matchthing?.players?.[message.account_id]?.personaname ?? 'IDK'}
+			</div>
+			<div style="position:relative">
+				<div class="timer">
+					{Math.floor((message.game_time - smallest) / 60)}:{String(
+						(message.game_time - smallest) % 60
+					).padStart(2, '0')}
+				</div>
+				{@render ChatMessage(
+					message.text,
+					message.all_chat,
+					matchthing.players[message.account_id].class_id ?? 2
+				)}
+			</div>
+			<!-- </div> -->
+		{/each}
 	</div>
+	{:else if chatmessages != null}
+	no chat messages found :(
+	{:else}
+	loading!
+	{/if}
 </div>

@@ -21,7 +21,8 @@
   animation: deadlock-chat-appear 300ms ease-out;
   transform:translate(-10px,0px)
 }
-.chatmessageholder{
+.littleiconthingyitsocool{
+  /* position:relative; */
   display:flex;
   align-items: center;
 }

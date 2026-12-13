@@ -5,11 +5,11 @@
 	import type { matchdata } from './types';
 	// import {defaultmatch} from "./const.svelte"
 	// import { untrack } from 'svelte';
-	import type { HTMLButtonAttributes } from 'svelte/elements';
-	let { match_id, account_id, onclick }: {
+	let { match_id, account_id, onclick,selected }: {
 		match_id: number;
 		account_id: number;
-		onclick?: HTMLButtonAttributes['onclick'];
+		onclick?: (event: MouseEvent & { currentTarget: HTMLButtonElement }, match: matchdata | null) => void;
+		selected:boolean
 	} = $props();
 	// let match = $state<matchdata | null>(defaultmatch);
 	const request = $derived.by(() => {
@@ -74,14 +74,15 @@
 
 <button
 
-	{onclick}
+	onclick={(event) => onclick?.(event, match)}
 	class={`CitadelMatchHistoryBlockLarge ${match_id && match && match.unix ? "" : "skellyTheskeleton"}`}
 	class:win={result === 'Win'}
 	class:loss={result === 'Loss'}
 >
 <!-- {index} -->
  <!-- {match_id} -->
-	<div class="teamStripe"></div>
+  <!-- {selected} -->
+	<div class="teamStripe" style={selected? "background-color:rgb(200,120,80)":""}></div>
 	<div style="max-height: 100%; position: relative">
 		<div class="shovestufftorightandleft">
 			<div class="match-details">

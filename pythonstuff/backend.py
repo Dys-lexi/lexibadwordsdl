@@ -270,7 +270,9 @@ def chatmessage():
     #     yield json.dumps(gething("chat",account_id))
     # return Response(yeilder(), mimetype="application/x-ndjson")
     # print(list(gething("chat",str(id),column).keys()))
-    return gething("chat",str(id),column)[id]
+    # print("eeeeeee")
+    # print("w",gething("chat",str(id),column))
+    return gething("chat",str(id),column).get(id,[])
 
 def getnextlucky():
     global nextlucky

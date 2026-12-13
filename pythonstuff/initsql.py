@@ -335,7 +335,8 @@ def init():
     #     ORDER BY pm.account_id, m.unix DESC NULLS LAST, m.match_id DESC
     # """)
     # c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_mostrecentmatch_account_id ON mostrecentmatch (account_id)")
-    # c.execute("ALTER MATERIALIZED VIEW mostrecentmatch SET TABLESPACE ssd_indexes")
+    c.execute("ALTER table playermatchcount SET TABLESPACE ssd_indexes")
+    c.execute("ALTER index idx_playermatchcount_account_id SET TABLESPACE ssd_indexes")
     # c.execute("ALTER INDEX idx_mostrecentmatch_account_id SET TABLESPACE ssd_indexes")
     c.execute("DROP MATERIALIZED VIEW IF EXISTS mostrecentmatch")
     c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS tick INTEGER")

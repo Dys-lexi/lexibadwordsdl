@@ -7,11 +7,11 @@
 	import Iwanttorenderchatmessages from '$lib/morestuff/iwanttorenderchatmessages.svelte';
 	import { getmatchids } from '$lib/remote/data.remote';
 	import { page } from '$app/state';
-	import type { Playerdeadlock } from '$lib/morestuff/types';
+	import type { matchdata, Playerdeadlock } from '$lib/morestuff/types';
 	import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
 	import { onMount } from 'svelte';
 	import { untrack } from 'svelte';
-	let rowoverride = $state(0)
+	let rowoverride = $state(0);
 	// import { search } from '$lib/remote/data.remote';
 	// let person = await(search({name:page.params.userid??= "",querycount:10,strict:true}))
 	import type { PageData } from './$types';
@@ -25,10 +25,11 @@
 		status: 570,
 		data: [{}] as Playerdeadlock[]
 	});
-	let account_id = $derived(parseInt((page.params.userid ??= '')))
+	let matchthing = $state<matchdata>();
+	let account_id = $derived(parseInt((page.params.userid ??= '')));
 	let resetpls = $state(0);
 	const initial = untrack(() => data);
-	let selected = $state<number>();
+	let selected = $state<number | null>(null);
 	let matchGrid: HTMLDivElement;
 	if (!initial.promise) {
 		// console.log("woa here")
@@ -48,7 +49,7 @@
 						...(skellyresults.loading ? [] : skellyresults.match_ids)
 					];
 					skellyresults.loading = false;
-					console.log('yipee');
+					// console.log('yipee');
 				})
 				.catch(() => {
 					Object.assign(skellyresults, { status: 500, loading: false });
@@ -72,11 +73,14 @@
 			Promise.resolve(initial.more_match_ids)
 				.then((result) => {
 					if (result != undefined) {
-						skellyresults.match_ids = [...skellyresults.match_ids, ...result.match_ids];
+						skellyresults.match_ids = [
+							...(skellyresults.loading ? [] : skellyresults.match_ids),
+							...result.match_ids
+						];
 						skellyresults.loading = false;
 					}
 
-					console.log('yipee2');
+					// console.log('yipee2');
 				})
 				.catch(() => {
 					Object.assign(skellyresults, { status: 500, loading: false });
@@ -138,29 +142,43 @@
 </script>
 
 <!-- {skellyresults.match_ids.length} -->
-<Profile account_id={account_id} />
+<Profile {account_id} />
 
 <div class="matchholder" bind:this={matchGrid}>
 	{#each skellyresults.match_ids.slice(0, shouldshow) as match_id, i}
-		<div class="contentsdisplay matchholder" class:selcetedmatch={selected === i} style = {selected === i ?`grid-row-start:${rowoverride}; grid-row-end:${rowoverride}` : ""}>
+		<div
+			class="contentsdisplay matchholder"
+			class:selcetedmatch={selected === i}
+			style={selected === i ? `grid-row-start:${rowoverride}; grid-row-end:${rowoverride}` : ''}
+		>
 			<Matchbanner
 				{match_id}
-				account_id={account_id}
-				onclick={(event) => {
+				{account_id}
+				onclick={(event, match) => {
+					console.log('wqdioqwd');
 					const clickedTop = event.currentTarget.getBoundingClientRect().top;
 					const rowsAbove = new Set<number>();
-					for (const card of matchGrid.querySelectorAll(':scope > div > button')) {
+					for (const card of matchGrid.querySelectorAll(':scope  > div > button')) {
 						const top = card.getBoundingClientRect().top;
 						if (top < clickedTop) rowsAbove.add(top);
 					}
 					// console.log(rowsAbove.size + 1,match_id);
-					rowoverride = rowsAbove.size+1
+					rowoverride = rowsAbove.size + 1;
+					if (selected === i) {
+						selected = null;
+						return;
+					}
 					selected = i;
+					if (match != null) {
+						matchthing = match;
+					}
 				}}
+				selected={selected === i}
 			/>
-				{#if (selected === i)}
-			<div class="chatmessageholder"><Iwanttorenderchatmessages account_id = {account_id} {match_id} /></div>
-					
+			{#if selected === i}
+				<div class="chatmessageholder">
+					<Iwanttorenderchatmessages {account_id} {match_id} {matchthing} />
+				</div>
 			{/if}
 		</div>
 	{/each}

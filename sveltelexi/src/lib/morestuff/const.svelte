@@ -176,7 +176,7 @@
 </script>
 
 {#snippet ChatMessage(message: string, allchat = false, classid: number)}
-	<div class = "chatmessageholder">
+	<div class = "littleiconthingyitsocool">
   <!-- {#if classid} -->
   	  <dl-hero-minimap-icon hero-id={classid} no-hover-scale={true} class="deadlockchaticon" ></dl-hero-minimap-icon>
   		<!-- {:else}
