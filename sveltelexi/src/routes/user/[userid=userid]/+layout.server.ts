@@ -5,7 +5,7 @@
 import type { Userdetails } from '$lib/morestuff/types';
 import { API_URL } from '$lib/morestuff/config';
 import type { LayoutServerLoad } from './$types';
-import { getmatchids,search } from '$lib/remote/data.remote';
+import { getmatchids,search,pullinfo } from '$lib/remote/data.remote';
 
 export const load: LayoutServerLoad = async ({ params, fetch, url, cookies }) => {
 	// console.log("wqdqwd",params.userid)
@@ -22,7 +22,7 @@ export const load: LayoutServerLoad = async ({ params, fetch, url, cookies }) =>
 		return { uid: decodeURIComponent(params.userid), profile: [], match_ids: getmatchids({ ...matchParams,limit:80 }), more_match_ids:getmatchids({ ...matchParams,offset:80,limit:0 }) , promise: true }
 		
 	}
-		return   {uid: decodeURIComponent(params.userid), profile: await search({name: decodeURIComponent(params.userid),strict:true,querycount:0 }), match_ids:  await getmatchids(matchParams),promise:false}
+		return   {uid: decodeURIComponent(params.userid), profile: await pullinfo({queryparam: parseInt(decodeURIComponent(params.userid)),querycolumn:"account_id",querytable:"playerdetails"}), match_ids:  await getmatchids(matchParams),promise:false}
 
 	
 };

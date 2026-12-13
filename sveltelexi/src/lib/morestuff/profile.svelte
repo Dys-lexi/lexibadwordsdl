@@ -1,6 +1,6 @@
 <script lang="ts">
 	import './profile.css';
-	import  { Playerdeadlock } from '$lib/morestuff/types';
+	import { Playerdeadlock } from '$lib/morestuff/types';
 	// export { Profile , };
 	import { copy } from './const.svelte';
 	import { page } from '$app/state';
@@ -16,14 +16,17 @@
 	async function copylink(steam64: string) {
 		await navigator.clipboard.writeText(`${page.url.origin}/${steam64}`);
 	}
-	let {
-		account_id
-	} = $props();
+	let { account_id } = $props();
+	// console.log("e,",account_id)
 	let profilestuff = $derived(
-		pullinfo({queryparam:account_id,querycolumn:"account_id",querytable:"playerdetails"})
+		pullinfo({ queryparam: account_id, querycolumn: 'account_id', querytable: 'playerdetails' })
 	);
-	let mostrecentmatch =$derived( pullinfo({queryparam:account_id,querycolumn:"account_id",querytable:"recentmatch"}))
-	let matchcount =$derived( pullinfo({queryparam:account_id,querycolumn:"account_id",querytable:"match_ids"}))
+	let mostrecentmatch = $derived(
+		pullinfo({ queryparam: account_id, querycolumn: 'account_id', querytable: 'recentmatch' })
+	);
+	let matchcount = $derived(
+		pullinfo({ queryparam: account_id, querycolumn: 'account_id', querytable: 'match_ids' })
+	);
 	//   let {steam64, profiledefault = {} as Userdetails, recall = 3600 as number} = $derived(things)
 
 	// let profilestuff: Userdetails}
@@ -33,14 +36,13 @@
 <div class="woag">
 	<div class="nameholderbad">
 		<div class="nonowordavatarholder">
-	
-				{#await profilestuff}
-					<img
-						src={`https://avatars.fastly.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg`}
-						class="nonowordavatar"
-						alt=""
-					/>
-				{:then { data, status }}
+			{#await profilestuff}
+				<img
+					src={`https://avatars.fastly.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg`}
+					class="nonowordavatar"
+					alt=""
+				/>
+			{:then { data, status }}
 				{#if Array.isArray(data) && v.is(Playerdeadlock, data[0])}
 					<!-- {#if personresults.frame}
 						<img src={personresults.frame} class="avatarholder" alt="" />
@@ -50,25 +52,24 @@
 						class="nonowordavatar"
 						alt=""
 					/>
-					{/if}
-				{:catch error}
-					could not load profile for {account_id} {error.message}
-				{/await}
-
+				{/if}
+			{:catch error}
+				could not load profile for {account_id} {error.message}
+			{/await}
 		</div>
-	
-			{#await profilestuff then { data, status }}
+
+		{#await profilestuff then { data, status }}
 			{#if Array.isArray(data) && v.is(Playerdeadlock, data[0])}
 				<img
 					src={`https://avatars.fastly.steamstatic.com/${data[0].avatar}_full.jpg`}
 					class="bigblur"
 					alt=""
 				/>
-				{/if}
-			{:catch error}
-				<!-- could not load profile for {steam64} {error.message} -->
-			{/await}
-		
+			{/if}
+		{:catch error}
+			<!-- could not load profile for {steam64} {error.message} -->
+		{/await}
+
 		{' '}
 		<div class="profileitems">
 			<!-- {#if showcopy}
@@ -80,7 +81,9 @@
 				{#if Array.isArray(data) && v.is(Playerdeadlock, data[0])}
 					{@const player = data[0]}
 					{#if player.profileurl}
-						<a class="nonowordcurrentusername underlineme" href={player.profileurl}>{player.personaname}</a>
+						<a class="nonowordcurrentusername underlineme" href={player.profileurl}
+							>{player.personaname}</a
+						>
 					{:else}
 						<span class="nonowordcurrentusername">{player.personaname}</span>
 					{/if}
@@ -89,8 +92,7 @@
 				<!-- Could not load name -->
 			{/await}
 
-	
-				<!-- {#await profilestuff}
+			<!-- {#await profilestuff}
 					<div class="badwordcounterw">Loading stats</div>
 				{:then { data, status}}
 	
@@ -107,26 +109,26 @@
 	
 				{/await} -->
 			{#await matchcount then { data }}
-					{#if v.is(matchIds, data)}
-						<div class="badwordcounterw">
-							{data.length} {data.length === 1 ? 'match' : 'matches'}
-						</div>
-					{/if}
-				{:catch error}
-					<!-- could not load profile for {steam64} {error.message} -->
-				{/await}
-		
-				{#await mostrecentmatch then { data }}
-					{#if is(datedMatch, data)}
-						<div class="badwordcounterw">
-							Last seen
-							{new Date(data.unix * 1000).toLocaleDateString()}
-						</div>
-					{/if}
-				{:catch error}
-					<!-- could not load profile for {steam64} {error.message} -->
-				{/await}
-			
+				{#if v.is(matchIds, data)}
+					<div class="badwordcounterw">
+						{data.length}
+						{data.length === 1 ? 'match' : 'matches'}
+					</div>
+				{/if}
+			{:catch error}
+				<!-- could not load profile for {steam64} {error.message} -->
+			{/await}
+
+			{#await mostrecentmatch then { data }}
+				{#if is(datedMatch, data)}
+					<div class="badwordcounterw">
+						Last seen
+						{new Date(data.unix * 1000).toLocaleDateString()}
+					</div>
+				{/if}
+			{:catch error}
+				<!-- could not load profile for {steam64} {error.message} -->
+			{/await}
 		</div>
 	</div>
 </div>

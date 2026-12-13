@@ -6,28 +6,34 @@
 	import Matchbanner from '$lib/morestuff/matchbanner.svelte';
 	import { getmatchids } from '$lib/remote/data.remote';
 	import { page } from '$app/state';
-
+	import type { Playerdeadlock } from '$lib/morestuff/types';
 	import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
 	import { onMount } from 'svelte';
 	import { untrack } from 'svelte';
+	let rowoverride = $state(0)
 	// import { search } from '$lib/remote/data.remote';
 	// let person = await(search({name:page.params.userid??= "",querycount:10,strict:true}))
 	import type { PageData } from './$types';
 	let { data }: { data: PageData } = $props();
 	// let output = $derived(data.match_ids);
+	const fakematchcount = 80;
 	const skellyresults = $state({
-		match_ids: [] as number[],
+		match_ids: Array(fakematchcount).fill(0) as number[],
 		actualmatches: [] as Record<number, number>,
 		loading: true,
-		status: 570
+		status: 570,
+		data: [{}] as Playerdeadlock[]
 	});
 
 	let resetpls = $state(0);
 	const initial = untrack(() => data);
-
+	let selected = $state<number>();
+	let matchGrid: HTMLDivElement;
 	if (!initial.promise) {
 		// console.log("woa here")
+		// console.log(initial)
 		Object.assign(skellyresults, initial.match_ids, initial.profile, { loading: false });
+		// console.log(skellyresults);
 		// skellyresults = $derived({...skellyresults,loading:false})
 		// console.log(skellyresults)
 		// console.log(initial)
@@ -36,44 +42,49 @@
 		onMount(() => {
 			Promise.resolve(initial.match_ids)
 				.then((result) => {
-				skellyresults.match_ids = [...skellyresults.match_ids,...result.match_ids]
-				skellyresults.loading = false;					console.log('yipee');
-				
+					skellyresults.match_ids = [
+						...result.match_ids,
+						...(skellyresults.loading ? [] : skellyresults.match_ids)
+					];
+					skellyresults.loading = false;
+					console.log('yipee');
 				})
 				.catch(() => {
 					Object.assign(skellyresults, { status: 500, loading: false });
-			})
-			.finally(() => {
-				resetpls++;
-			// 	Promise.resolve(getmatchids({ account_id:parseInt(page.params.userid??= ""),offset:80,limit:0 }))
-			// 	.then((result) => {
-			// 	skellyresults.match_ids = [...skellyresults.match_ids,...result.match_ids]
-			// 	skellyresults.loading = false;					console.log('yipee');
-				
-			// 	})
-			// 	.catch(() => {
-			// 		Object.assign(skellyresults, { status: 500, loading: false });
-			// })
-			// .finally(() => {
-			// 	resetpls++;
-			// 	});
-				});
-							Promise.resolve(initial.more_match_ids)
-				.then((result) => {
-					if (result != undefined){
-						skellyresults.match_ids = [...skellyresults.match_ids,...result.match_ids]
+				})
+				.finally(() => {
+					resetpls++;
+					// shouldshow = 0
+					// 	Promise.resolve(getmatchids({ account_id:parseInt(page.params.userid??= ""),offset:80,limit:0 }))
+					// 	.then((result) => {
+					// 	skellyresults.match_ids = [...skellyresults.match_ids,...result.match_ids]
+					// 	skellyresults.loading = false;					console.log('yipee');
 
+					// 	})
+					// 	.catch(() => {
+					// 		Object.assign(skellyresults, { status: 500, loading: false });
+					// })
+					// .finally(() => {
+					// 	resetpls++;
+					// 	});
+				});
+			Promise.resolve(initial.more_match_ids)
+				.then((result) => {
+					if (result != undefined) {
+						skellyresults.match_ids = [...skellyresults.match_ids, ...result.match_ids];
+						skellyresults.loading = false;
 					}
 
 					console.log('yipee2');
 				})
 				.catch(() => {
 					Object.assign(skellyresults, { status: 500, loading: false });
-			})
-			.finally(() => {
-				resetpls++;
+				})
+				.finally(() => {
+					resetpls++;
+					// shouldshow = 0
 				});
-				
+
 			// 	Promise.resolve(initial.more_match_ids)
 			// 	.then((result) => {
 			// 		if (result != undefined){
@@ -98,8 +109,8 @@
 			// 	});
 		});
 	}
-	console.log(skellyresults.status);
-	let shouldshow: number = $state(0);
+	// console.log(skellyresults.status);
+	let shouldshow: number = $state(fakematchcount);
 
 	async function loadmore(stateChanger: StateChanger) {
 		// console.log("tried to load more",resetpls)
@@ -109,7 +120,7 @@
 			stateChanger.complete();
 			return;
 		}
-		shouldshow+=Math.min(2,skellyresults.match_ids.length-shouldshow)
+		shouldshow += Math.min(5, skellyresults.match_ids.length - shouldshow);
 		// const gen = reloadKey;
 		// const justloaded: {statuscode:number,videos:Array<Video>} =
 		// 	await morevideos({ mostrecentindex: videos.at(-1)?.id ?? -1, filters: activeFilters })
@@ -124,33 +135,87 @@
 		// return
 	}
 </script>
-	<Profile account_id={parseInt(page.params.userid??= "")}  />
 
-<div class="matchholder">
+<!-- {skellyresults.match_ids.length} -->
+<Profile account_id={parseInt((page.params.userid ??= ''))} />
+
+<div class="matchholder" bind:this={matchGrid}>
 	{#each skellyresults.match_ids.slice(0, shouldshow) as match_id, i}
-		<!-- <div class="match">{match_id} -->
-
-<Matchbanner match_id ={match_id} account_id={parseInt(page.params.userid??= "")}/>
-
-		<!-- </div> -->
+		<button class="contentsdisplay matchholder" class:selcetedmatch={selected === i} style = {`grid-row-start:${rowoverride}; grid-row-end:${rowoverride}`}>
+			<Matchbanner
+				{match_id}
+				account_id={parseInt((page.params.userid ??= ''))}
+				onclick={(event) => {
+					const clickedTop = event.currentTarget.getBoundingClientRect().top;
+					const rowsAbove = new Set<number>();
+					for (const card of matchGrid.querySelectorAll(':scope > button > button')) {
+						const top = card.getBoundingClientRect().top;
+						if (top < clickedTop) rowsAbove.add(top);
+					}
+					console.log(rowsAbove.size + 1,match_id);
+					rowoverride = rowsAbove.size+1
+					selected = i;
+				}}
+			/>
+			{#if (selected === i)}
+			<div class="chatmessageholder"></div>
+					underwear
+			{/if}
+		</button>
 	{/each}
 </div>
-{#if initial.promise && !resetpls}
+<!-- {#if initial.promise && !resetpls}
 	<div role="status">Fetching matches</div>
-{:else}
-	<InfiniteLoading
-		on:infinite={(event) => loadmore(event.detail)}
-		distance={900}
-		identifier={resetpls}
-	>
-		<svelte:fragment slot="spinner">
-			<span role="status">Fetching matches</span>
-		</svelte:fragment>
-	</InfiniteLoading>
-{/if}
+{:else} -->
+<InfiniteLoading
+	on:infinite={(event) => loadmore(event.detail)}
+	distance={1000}
+	identifier={resetpls}
+>
+	<svelte:fragment slot="spinner">
+		<span role="status">Fetching matches</span>
+	</svelte:fragment>
+</InfiniteLoading>
+<!-- {/if} -->
 
 <svelte:head>
-	<meta property="og:title" content={`LexiSlurs${skellyresults.status}`} />
+	{#if skellyresults.status == 200}
+		<meta
+			property="og:title"
+			content={`Deadlock messages for ${skellyresults.data[0].personaname}`}
+		/>
+		<meta
+			name="twitter:title"
+			content={`Deadlock messages for ${skellyresults.data[0].personaname}`}
+		/>
+		<meta
+			name="description"
+			content={`${skellyresults.data[0].personaname} has ${skellyresults.match_ids.length || 'no'} logged match${!(skellyresults.match_ids.length - 1) ? '' : 'es'}`}
+		/>
+		<meta
+			name="og:description"
+			content={`${skellyresults.data[0].personaname} has ${skellyresults.match_ids.length || 'no'} logged match${!(skellyresults.match_ids.length - 1) ? '' : 'es'}`}
+		/>
+		<meta
+			name="twitter:description"
+			content={`${skellyresults.data[0].personaname} has ${skellyresults.match_ids.length || 'no'} logged match${!(skellyresults.match_ids.length - 1) ? '' : 'es'}`}
+		/>
+		<meta
+			property="og:image"
+			content={(skellyresults.data[0].avatar &&
+				`https://avatars.fastly.steamstatic.com/${skellyresults.data[0].avatar}_full.jpg`) ||
+				`https://avatars.fastly.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg`}
+		/>
+		<meta
+			name="twitter:image"
+			content={(skellyresults.data[0].avatar &&
+				`https://avatars.fastly.steamstatic.com/${skellyresults.data[0].avatar}_full.jpg`) ||
+				`https://avatars.fastly.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg`}
+		/>
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={page.url.href} />
+	{/if}
 </svelte:head>
 
 <!-- <svelte:head>
@@ -159,7 +224,7 @@
 	{#if statuscode === 200}
 		<meta
 			name="description"
-			content={`${personresults.currentusername} has sent ${personresults.badwords || 'no'} bad word${!(personresults.badwords - 1) ? '' : 's'}`}
+			content={`${personresults.currentusername} has ${personresults.badwords || 'no'} bad word${!(personresults.badwords - 1) ? '' : 's'}`}
 		/>
 		<meta
 			property="og:description"

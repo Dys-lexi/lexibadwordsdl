@@ -194,8 +194,12 @@ def match_ids():
     if not id:
         return {}, 404
     # print("here")
+    # time.sleep(5)
+    # print("e",id,request.get_json().get("limit"),request.get_json().get("offset"))
+    now = time.time()
     request.get_json().get("account_id")
     matchids = getmatchids(id,request.get_json().get("limit"),request.get_json().get("offset"))
+    print("e",id,request.get_json().get("limit"),request.get_json().get("offset"),time.time() - now,len(matchids))
     # print("here")
     # time.sleep(5)
     return matchids, 200 if matchids else 404

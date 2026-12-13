@@ -1,240 +1,281 @@
 @import '../../../lib/fonts/fonts.css';
 
-	.matchholder {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 5px)), 1fr));
-		gap: 10px;
-	}
-
-	.match {
-		/* background: #666; */
-		/* padding: 12px 0; */
-		border-radius:5px;
-		overflow:hidden;
-		/* text-align: center; */
-	}
-
-	.thethingatthetopofamatch {
-		height:6px;
-		width:100%
-	}
-	.not_scored
-{
-    opacity: 0.75;
-    background-color: gradient( linear, 0% 0%, 0% 100%, from( #000000 ), to( #707070 ) );
+.matchholder {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 5px)), 1fr));
+	gap: 10px;
+     overflow-anchor: none
 }
 
+.match {
+	/* background: #666; */
+	/* padding: 12px 0; */
+	border-radius: 5px;
+	overflow: hidden;
+	/* text-align: center; */
+}
+
+.thethingatthetopofamatch {
+	height: 6px;
+	width: 100%;
+}
+.not_scored {
+	opacity: 0.75;
+	background-color: gradient(linear, 0% 0%, 0% 100%, from(#000000), to(#707070));
+}
 
 /* Prettified by Source 2 Viewer 21.1.0.0 - https://valveresourceformat.github.io */
 
-.CitadelMatchHistoryBlockLarge
-{
-        display: flex;
-    flex-direction: column;
-    /* justify-content: center; */
-    /* gap: 4px; */
-    min-width: 0;
-    padding:0px;
-    /* --result-color: #c1b7a4; */
-    /* border-inline-start: 3px solid var(--result-color); */
-    font-family: var(--sans);
-    color: #fff0db;
-    /* width: 275px; */
-    height: 120px;
-    max-height: 120px;
-    background-image: linear-gradient(to bottom, #000000, #707070);
-    /* flow-children: down; */
-	display:flex;
+.CitadelMatchHistoryBlockLarge {
+	/* width: 100%; */
+	contain-intrinsic-size: auto 120px;
+	content-visibility: auto;
+	display: flex;
 	flex-direction: column;
-    /* margin-right: 10px; */
-    border-radius: 5px;
-    gap: 0px;
-    border:none;
-    overflow:hidden;
+	/* justify-content: center; */
+	/* gap: 4px; */
+	min-width: 0;
+	padding: 0px;
+	/* --result-color: #c1b7a4; */
+	/* border-inline-start: 3px solid var(--result-color); */
+	font-family: var(--sans);
+	color: #fff0db;
+	/* width: 275px; */
+	height: 120px;
+	max-height: 120px;
+	background-image: linear-gradient(to bottom, #000000, #707070);
+	/* flow-children: down; */
+	display: flex;
+	flex-direction: column;
+	/* margin-right: 10px; */
+	border-radius: 5px;
+	gap: 0px;
+	border: none;
+	overflow: hidden;
 }
 
-.CitadelMatchHistoryBlockLarge:hover
-{
-    /* brightness: 1.3; */
-    background-image: none !important;
-    background-color: #333 !important;
-     /* filter: saturate(80%); */
+.CitadelMatchHistoryBlockLarge:hover {
+	/* brightness: 1.3; */
+	background-image: none !important;
+	background-color: #333 !important;
+	/* filter: saturate(80%); */
 }
 
-.CitadelMatchHistoryBlockLarge:active
-{
-    /* brightness: 1.3; */
-    background-image: none !important;
-     /* filter: saturate(80%); */
-    background-color: #222 !important;
+.CitadelMatchHistoryBlockLarge:active {
+	/* brightness: 1.3; */
+	background-image: none !important;
+	/* filter: saturate(80%); */
+	background-color: #222 !important;
 }
 
-.heroImg
-{
-    height: 100%;
-    width: 95px;
-    /* horizontal-align: right; */
+.heroImg {
+	height: 100%;
+	width: 95px;
+	/* horizontal-align: right; */
 }
 
-.arrowIcon
-{
-    /* background-image: url("s2r://panorama/images/icons/arrow_east.vsvg"); */
-    width: 15px;
-    height: 15px;
-    vertical-align: middle;
-    margin-left: 5px;
-    opacity: 0.6;
-    background-size: contain;
-    background-repeat: no-repeat;
+.arrowIcon {
+	/* background-image: url("s2r://panorama/images/icons/arrow_east.vsvg"); */
+	width: 15px;
+	height: 15px;
+	vertical-align: middle;
+	margin-left: 5px;
+	opacity: 0.6;
+	background-size: contain;
+	background-repeat: no-repeat;
 }
-.loss
-{
-    background-image: linear-gradient(to bottom, #000000, #2c1111);
+.loss {
+	background-image: linear-gradient(to bottom, #000000, #2c1111);
 }
 
-.win
-{
-    background-image: linear-gradient(to bottom, #000000, #0e2518);
+.win {
+	background-image: linear-gradient(to bottom, #000000, #0e2518);
 }
 
 /* .draw
 {
     background-color: pink;
 } */
- .teamStripe{
-    /* position: absolute;
+.teamStripe {
+	/* position: absolute;
     top:0px;
     left:0px; */
-    top:0px;
-    width:100%; height:6px;
-    min-height: 6px;
-    background-color: linear-gradient(to bottom, #000000, #606060);
-    
+	top: 0px;
+	width: 100%;
+	height: 6px;
+	min-height: 6px;
+	background-color: linear-gradient(to bottom, #000000, #606060);
 }
-.win .teamStripe
-{
-    background-color: rgb(82, 172, 82);
-    background-color: rgb(80, 194, 80);
+.win .teamStripe {
+	background-color: rgb(82, 172, 82);
+	background-color: rgb(80, 194, 80);
 }
 
 /* .draw .teamStripe
 {
     background-color: pink;
 } */
-.loss .teamStripe
-{
-    background-color: rgb(96, 41, 41);
+.loss .teamStripe {
+	background-color: rgb(96, 41, 41);
 }
 
-.shovestufftorightandleft{
-    display:flex;
-    justify-content: space-between;
-    width:100%;
-    /* height:50px; */
-    /* height:100%; */
+.shovestufftorightandleft {
+	display: flex;
+	justify-content: space-between;
+	width: 100%;
+	/* height:50px; */
+	/* height:100%; */
 }
 
-.herothing{
-    position: absolute;
-    right:0px;
+.herothing {
+	position: absolute;
+	right: 0px;
 }
 
-
-.match-details{
-        display: flex;
-    flex-direction: column;
-    /* justify-content: center; */
-    align-items: flex-start;
-    gap: 4px;
-    min-width: 0;
-    margin:4px;
+.match-details {
+	display: flex;
+	flex-direction: column;
+	/* justify-content: center; */
+	align-items: flex-start;
+	gap: 4px;
+	min-width: 0;
+	margin: 4px;
 }
 
 .CitadelMatchHistoryBlockLarge .match-status {
-    flex-direction: column;
-    display:flex;
-    color: #c1b7a4;
-      align-items: flex-start;
-    font-weight: 600;
+	flex-direction: column;
+	display: flex;
+	color: #c1b7a4;
+	align-items: flex-start;
+	font-weight: 600;
 }
 
 .CitadelMatchHistoryBlockLarge .match-result {
-    margin-inline-end: 6px;
-    color: var(--result-color);
+	margin-inline-end: 6px;
+	color: var(--result-color);
 }
 
 .CitadelMatchHistoryBlockLarge .match-time {
-    color: #a9a093;
-    font-size: 0.875rem;
+	color: #a9a093;
+	font-size: 0.875rem;
 }
 
 .CitadelMatchHistoryBlockLarge dl-hero-card {
-    display: block;
-    width: min(79px, 34%);
-    max-height: 100%;
-    flex-shrink: 0;
-    pointer-events: none;
+	display: block;
+	width: min(79px, 34%);
+	max-height: 100%;
+	flex-shrink: 0;
+	pointer-events: none;
 }
 
 .match-stats {
-    display: flex;
-    gap: 2px;
+	display: flex;
+	gap: 2px;
 }
 
 .match-stat {
-    display: relative;
-    /* place-items: center; */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-width: 20px;
-    
-    
-    
-    font-variant-numeric: tabular-nums;
+	display: relative;
+	/* place-items: center; */
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-width: 20px;
+
+	font-variant-numeric: tabular-nums;
 }
-.match-stat-burst{
-    position: absolute;
-    z-index: -0;
-    
+.match-stat-burst {
+	position: absolute;
+	z-index: -0;
 
-    /* transform: translate(-50%,-50%); */
-
+	/* transform: translate(-50%,-50%); */
 }
 
-.prettyanimation{
-   
-    animation: QuestGroove 2000ms ease-out;
-     animation-iteration-count: infinite;
+.prettyanimation {
+	animation: QuestGroove 2000ms ease-out;
+	animation-iteration-count: infinite;
 }
-.match-stat-value{
-    z-index: 1;
-     text-shadow: 0 0 2px black;
+.match-stat-value {
+	z-index: 1;
+	text-shadow: 0 0 2px black;
 }
 
 .match-stat-burst svg {
-    display: block;
-    width: 1.65rem;
-    height: 1.65rem;
-    filter: brightness(0.8);
+	display: block;
+	width: 1.65rem;
+	height: 1.65rem;
+	filter: brightness(0.8);
 }
 
-
-
 @keyframes QuestGroove {
-    0%, 25% {
-        transform: rotateZ(-3deg);
-    }
+	0%,
+	25% {
+		transform: rotateZ(-3deg);
+	}
 
-    26%, 50% {
-        transform: rotateZ(2deg);
-    }
+	26%,
+	50% {
+		transform: rotateZ(2deg);
+	}
 
-    51%, 75% {
-        transform: rotateZ(-1deg);
-    }
+	51%,
+	75% {
+		transform: rotateZ(-1deg);
+	}
 
-    76%, 100% {
-        transform: rotateZ(0deg);
-    }
+	76%,
+	100% {
+		transform: rotateZ(0deg);
+	}
+}
+
+@keyframes skeleton-shimmer {
+	0% {
+		background-position-x: 200%;
+	}
+	100% {
+		background-position-x: 0%;
+	}
+}
+.skellyTheskeleton * {
+	user-select: none;
+	/* Define the colors as css custom props */
+	--_default-color: rgba(255, 255, 255, 0.02);
+	--_shimmer-color: rgba(180, 180, 255, 0.02);
+	* {
+		/* Apply the animation that moves the background */
+		animation: skeleton-shimmer 3s ease-out infinite;
+		/* Create a background that has a small shimmer "stripe"
+      and tilt it 100 degrees. */
+		background: linear-gradient(
+			100deg,
+			var(--_default-color),
+			var(--_default-color) 50%,
+			var(--_shimmer-color) 60%,
+			var(--_default-color) 70%
+		) !important;
+		/* Make the background twice the width so we can offset it. */
+		/* background-size: 200% 100%; */
+		/* background-color: red !important; */
+		background-color: #00000000 !important;
+		border-radius: 5px;
+		color: rgba(0, 0, 0, 0) !important;
+		pointer-events: none !important;
+		cursor: default;
+		/* z-index: 500; */
+	}
+}
+
+.contents {
+	display: contents;
+}
+
+.contentsdisplay {
+	display: contents;
+}
+.selcetedmatch {
+	display: grid;
+	color: red;
+	/* justify-self: start */
+	grid-column-start: 1 !important;
+	grid-column-end: -1 !important;
 }
