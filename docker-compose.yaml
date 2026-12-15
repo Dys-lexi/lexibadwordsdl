@@ -106,7 +106,7 @@ services:
       - "-c"
       - "shared_buffers=2GB"  # Adjust based on available RAM
       - "-c"
-      - "work_mem=256MB"      # Helps with large sorts/regex
+      - "work_mem=16MB"      # Helps with large sorts/regex
       - "-c"
       - "maintenance_work_mem=1GB"  # Helps with index creation
     environment:

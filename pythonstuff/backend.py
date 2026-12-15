@@ -37,7 +37,7 @@ def mostrecentmatch(account_id):
         row = query.fetchone()
         return {"match_id": row[0], "unix": row[1]} if row else {}
 @cached(cache=TTLCache(maxsize=1000, ttl=3600))
-def searchforplayer(name,limit=10,offset=0,strict=False):
+def searchforplayer(name,limit=100,offset=0,strict=False):
     now = time.time()
     limit = int(limit)
     offset = int(offset)
@@ -45,11 +45,12 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
     selectstring = "SELECT p.account_id, p.personaname, p.avatar, p.profileurl, m.matches AS matchcount FROM players AS p LEFT JOIN playermatchcount AS m ON m.account_id = p.account_id"  
     if not name and not output:
         with querywrapper() as query:
-            query.execute(f"SELECT * FROM noname ORDER BY matchcount DESC")
+            query.execute(f"SELECT * FROM noname ORDER BY matchcount DESC LIMIT %s",(limit,))
             output = list(query.fetchall())
     if len(name) <= 2 and not output:
         with querywrapper() as query:
-            query.execute("SELECT l.account_id, l.personaname, p.avatar, p.profileurl, l.matches AS matchcount FROM shortnames AS l   LEFT JOIN players AS p ON l.account_id = p.account_id WHERE l.personaname ILIKE %s  ORDER BY l.personaname ILIKE %s DESC, l.matches DESC LIMIT 10",(f"{name}%",name) )
+            
+            query.execute("SELECT l.account_id, l.personaname, p.avatar, p.profileurl, l.matches AS matchcount FROM shortnames AS l   LEFT JOIN players AS p ON l.account_id = p.account_id WHERE l.personaname ILIKE %s  ORDER BY l.personaname ILIKE %s DESC, l.matches DESC LIMIT %s",(f"{name}%",name,limit) )
             output = list(query.fetchall())
         # print(f"{name} {time.time() - now:.3f}")
         # return list(map(lambda x: ({"account_id":x[0],"personaname":x[1],"avatar":x[2],"profileurl":x[3],"match_count":x[4]}),output))
@@ -62,8 +63,9 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
             output = query.fetchone()
             # print("here1",output)
     elif accountid or strict and not output:
-        with querywrapper() as query:
+        with querywrapper() as query: 
             query.execute(f"{selectstring} WHERE p.account_id = %s",(accountid,))
+            
             output = query.fetchone()   
             # print("HERE")
             # if not output:
@@ -78,6 +80,9 @@ def searchforplayer(name,limit=10,offset=0,strict=False):
             # query.execute(f"EXPLAIN ANALYZE {selectstring} WHERE p.personaname ILIKE %s ORDER BY m.matches DESC, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", limit, offset))
             # name = f"{(name).replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}"
             # print(f"{name!r} before SELECT: {time.time() - now:.3f}s")
+            # query.execute(f"SET track_io_timing = on; EXPLAIN  (ANALYZE, BUFFERS, SETTINGS) {selectstring} WHERE p.personaname ILIKE %s ORDER BY p.personaname ILIKE %s DESC,  m.matches DESC NULLS LAST, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", name,limit, offset))
+
+            # print("meow","\n".join(list(map(str,query.fetchall()))))
             query.execute(f"{selectstring} WHERE p.personaname ILIKE %s ORDER BY p.personaname ILIKE %s DESC,  m.matches DESC NULLS LAST, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", name,limit, offset))
             # print(f"{name!r} after SELECT: {time.time() - now:.3f}s")            
             output = query.fetchall()
@@ -217,7 +222,7 @@ def getmantchinfo():
     if not id:
         return {}, 404
     # time.sleep(5)
-    print("here matchinfo")
+    # print("here matchinfo")
     return getmatchinfo(id)
 @app.route("/items",methods=["POST","GET"])
 def items():

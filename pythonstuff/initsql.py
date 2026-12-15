@@ -300,9 +300,12 @@ def init():
     match_id INTEGER,
     PRIMARY KEY (match_id)
     )""")
+    # c.execute("CREATE EXTENSION IF NOT EXISTS pg_ivm")
     # c.execute("DROP MATERIALIZED VIEW IF EXISTS shortnames")
     c.execute("CREATE MATERIALIZED VIEW IF NOT EXISTS playermatchcount AS SELECT account_id AS account_id,COUNT(match_id) AS matches FROM playermatches GROUP BY account_id")
-    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_playermatchcount_account_id ON playermatchcount (account_id);")
+    # c.execute("DROP  INDEX IF EXISTS idx_playermatchcount_account_id")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_playermatchcount_account_id ON playermatchcount (account_id) INCLUDE (matches);")
+    # c.execute("DROP MATERIALIZED VIEW IF EXISTS shortnames")
     c.execute("""
         CREATE MATERIALIZED VIEW IF NOT EXISTS shortnames AS
         WITH RECURSIVE combinations(value) AS (
@@ -311,7 +314,7 @@ def init():
             SELECT c.value || chr(a.code)
             FROM combinations AS c
             CROSS JOIN generate_series(97, 122) AS a(code)
-            WHERE length(c.value) < 2
+            WHERE length(c.value) < 3
         )
         SELECT c.value AS personaname,
             p.account_id AS account_id,
@@ -324,8 +327,9 @@ def init():
         """) #woa is fancy
     c.execute("ALTER TABLE chat ADD COLUMN IF NOT EXISTS tick INTEGER")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_shortnames_account_id ON shortnames (account_id);")
-
-    c.execute("CREATE MATERIALIZED VIEW IF NOT EXISTS noname AS SELECT p.account_id, p.personaname, p.avatar, p.profileurl, m.matches AS matchcount FROM players AS p LEFT JOIN playermatchcount AS m ON m.account_id = p.account_id  ORDER BY   m.matches DESC NULLS LAST limit 10")
+    # c.execute("DROP MATERIALIZED VIEW IF  EXISTS noname ")
+    c.execute("CREATE MATERIALIZED VIEW IF NOT EXISTS noname AS SELECT p.account_id, p.personaname, p.avatar, p.profileurl, m.matches AS matchcount FROM players AS p LEFT JOIN playermatchcount AS m ON m.account_id = p.account_id  ORDER BY   m.matches DESC NULLS LAST limit 100")
+    # c.execute("DROP INDEX IF EXISTS idx_noname_account_id")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_noname_account_id ON noname (account_id);")
     # c.execute("""
     #     CREATE MATERIALIZED VIEW IF NOT EXISTS mostrecentmatch AS
@@ -336,7 +340,10 @@ def init():
     # """)
     # c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_mostrecentmatch_account_id ON mostrecentmatch (account_id)")
     c.execute("ALTER table playermatchcount SET TABLESPACE ssd_indexes")
+    
     c.execute("ALTER index idx_playermatchcount_account_id SET TABLESPACE ssd_indexes")
+    c.execute("ALTER MATERIALIZED VIEW noname SET TABLESPACE ssd_indexes")
+    c.execute("ALTER index idx_noname_account_id SET TABLESPACE ssd_indexes")
     # c.execute("ALTER INDEX idx_mostrecentmatch_account_id SET TABLESPACE ssd_indexes")
     c.execute("DROP MATERIALIZED VIEW IF EXISTS mostrecentmatch")
     c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS tick INTEGER")
@@ -346,8 +353,10 @@ def init():
     # c.execute("ALTER TABLE players DROP COLUMN IF EXISTS match_ids")
     # print("making indexes")
     c.execute("CREATE INDEX IF NOT EXISTS idx_events_killer_account_id ON events (killer_account_id)")
+    c.execute("ALTER index idx_events_killer_account_id SET TABLESPACE pg_default")
     # print("1")
     c.execute("CREATE INDEX IF NOT EXISTS idx_events_victim_account_id ON events (victim_account_id)")
+    c.execute("ALTER index idx_events_victim_account_id SET TABLESPACE pg_default")
     # print("1.5")
     c.execute("CREATE INDEX IF NOT EXISTS idx_chat_account_id ON chat (account_id)")
     # Each table's primary key already starts with match_id.
@@ -359,6 +368,9 @@ def init():
     # c.execute("DROP INDEX IF EXISTS idx_items_match_id")
     # print("5")
     c.execute("CREATE INDEX IF NOT EXISTS idx_items_account_id ON items (account_id)")
+    c.execute("ALTER index idx_items_account_id SET TABLESPACE pg_default")
+    c.execute("ALTER TABLESPACE ssd_indexes SET (effective_io_concurrency = 32)")
+    c.execute("ALTER TABLESPACE ssd_indexes SET (random_page_cost = 1.1)")
     # c.execute("CREATE INDEX IF NOT EXISTS idx_match_parsedcorrectly ON match (parsedcorrectly)")
     c.execute("DROP INDEX IF EXISTS idx_match_parsedcorrectly")
     c.execute("CREATE INDEX IF NOT EXISTS idx_match_unparsed_match_id ON match (match_id) INCLUDE (unix) WHERE parsedcorrectly = false;")

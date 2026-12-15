@@ -84,7 +84,7 @@ def getnewgames():
             future = brokengetter.submit(getbrokengames)
         print("got matches in",f"{time.time() - now:.3f}")
         callback("loadinggamesdone",len(response),True)
-        with ThreadPoolExecutor(max_workers=20) as executor:
+        with ThreadPoolExecutor(max_workers=100) as executor:
             games = (executor.submit(makegamebetterwrapper, game) for game in response)
             completed = 0
             pending = set(itertools.islice(games,20))
@@ -317,7 +317,7 @@ def parsegame(game,whoparsed):
 #         query.commit() 
     
 def main():
-    # threading.Thread(target=parseplayers,daemon=True).start()
+    threading.Thread(target=parseplayers,daemon=True).start()
     # threading.Thread(target=matchrepairer,daemon=True).start()
     CORS(app, resources={r"/*": {"origins": ["*.lexi.tf","lexi.tf","*"] or "*"}})
     serve(app, host="0.0.0.0", port=3441, threads=20, connection_limit=200) 

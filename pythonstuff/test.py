@@ -1,7 +1,23 @@
 from initsql import *
 with querywrapper() as query:
-    # query.execute(" SELECT * FROM pg_tablespace")
+    # query.execute(""" SELECT * FROM pg_tablespace""")
+#     query.execute(""" SELECT
+#     relname,
+#     pg_size_pretty(pg_table_size(relid)) AS table_size,
+#     pg_size_pretty(pg_indexes_size(relid)) AS index_size,
+#     pg_size_pretty(pg_total_relation_size(relid)) AS total_size
+# FROM pg_stat_user_tables
+# WHERE relname IN ('players', 'playermatchcount');""")
     # print(list(query.fetchall()))
+    query.execute("""
+    EXPLAIN (ANALYZE, BUFFERS)
+    SELECT * FROM noname
+    ORDER BY matchcount DESC NULLS LAST
+    LIMIT %s
+    """,(50,))
+
+    for row in query.fetchall():
+        print(row)
     # query.execute("SELECT * FROM events WHERE victim_dropped_souls IS NOT NULL LIMIT 10")
-    query.execute("SELECT COUNT(*) FROM match")
-    print(query.fetchall())
+    # query.execute("SELECT COUNT(*) FROM match")
+    # print(query.fetchall())
