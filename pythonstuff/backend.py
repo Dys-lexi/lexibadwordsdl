@@ -80,9 +80,9 @@ def searchforplayer(name,limit=100,offset=0,strict=False):
             # query.execute(f"EXPLAIN ANALYZE {selectstring} WHERE p.personaname ILIKE %s ORDER BY m.matches DESC, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", limit, offset))
             # name = f"{(name).replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}"
             # print(f"{name!r} before SELECT: {time.time() - now:.3f}s")
-            # query.execute(f"SET track_io_timing = on; EXPLAIN  (ANALYZE, BUFFERS, SETTINGS) {selectstring} WHERE p.personaname ILIKE %s ORDER BY p.personaname ILIKE %s DESC,  m.matches DESC NULLS LAST, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", name,limit, offset))
+            query.execute(f"SET track_io_timing = on; EXPLAIN  (ANALYZE, BUFFERS, SETTINGS) {selectstring} WHERE p.personaname ILIKE %s ORDER BY p.personaname ILIKE %s DESC,  m.matches DESC NULLS LAST, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", name,limit, offset))
 
-            # print("meow","\n".join(list(map(str,query.fetchall()))))
+            print("meow","\n".join(list(map(str,query.fetchall()))))
             query.execute(f"{selectstring} WHERE p.personaname ILIKE %s ORDER BY p.personaname ILIKE %s DESC,  m.matches DESC NULLS LAST, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", name,limit, offset))
             # print(f"{name!r} after SELECT: {time.time() - now:.3f}s")            
             output = query.fetchall()

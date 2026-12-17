@@ -157,11 +157,38 @@ body.page-transition #page-content {
   padding-bottom: 10px;
   z-index: 10;
   max-height: 400px;
-  overflow: scroll;
+  overflow-y: scroll;
   /* border:solid;
   border-color: rgba(255,255,255,0.5);
   border-width: 2px; */
 
+}
+
+/* Chrome, Edge, and Safari */
+.searchsuggestionholder::-webkit-scrollbar {
+  max-width: 2px;
+  /* width: 2px; */
+}
+
+.searchsuggestionholder::-webkit-scrollbar-track {
+  background: rgb(22, 22, 22);
+}
+
+.searchsuggestionholder::-webkit-scrollbar-thumb {
+  background: #666;
+  border-radius: 5px;
+}
+
+.searchsuggestionholder::-webkit-scrollbar-thumb:hover {
+  background: #888;
+}
+
+
+@supports not selector(::-webkit-scrollbar) {
+  .searchsuggestionholder {
+    scrollbar-width: thin;
+    scrollbar-color: #666 rgb(22, 22, 22); 
+  }
 }
 
 .suggestion {

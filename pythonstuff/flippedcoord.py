@@ -57,7 +57,7 @@ def getnewgames():
                 # print(mostrecentmatchid,"mostrecent")
     
         print("doing new matches")
-        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*5)})
+        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*9)})
         if "application/json" not in r.headers.get("Content-Type", ""):
             print(r.text)
             print("failed to parse match metadata")
@@ -160,42 +160,6 @@ def makegamebetter(matchid):
 #     print("done")
 
 
-def parseplayers():
-    while True:
-        sleeptime = 30
-        with querywrapper() as query:
-            query.execute("SELECT account_id FROM players WHERE last_updated IS NULL or last_updated < %s ORDER BY last_updated LIMIT 1000",(int(time.time())-86400*60,))
-            output = query.fetchall()
-        if not output: 
-            time.sleep(120)
-            continue
-        if len(output) > 800:
-            sleeptime = 2
-        # if len(output) < 300:
-        #     sleeptime = 120
-        try:
-            print("requesting steamids")
-            response = requests.get("https://api.deadlock-api.com/v1/players/steam",params={"account_ids":",".join(list(map(lambda x: str(x[0]),output)))})
-        except requests.ConnectionError as error:
-            time.sleep(120)
-            continue
-        if not response.ok:
-            print("steam request broke",response.text)
-            time.sleep(120)
-            continue
-        try:
-            now = time.time()
-            print("doing",len(response.json()),"steamids")
-            for person in response.json():
-                # print(person)
-                with querywrapper() as query:
-                    query.execute("UPDATE players SET personaname = %s, profileurl = %s, avatar = %s, last_updated = %s WHERE account_id = %s",(person["personaname"],person["profileurl"],person["avatar"].rsplit("/",1)[1].split(".")[0],int(time.time()),person["account_id"]) )
-                    query.commit()
-            print("did steamids in",f"{time.time()-now:.3f}")
-        except:
-            print(response.text)
-            traceback.print_exc()
-        time.sleep(sleeptime)
 
 
 
@@ -317,7 +281,7 @@ def parsegame(game,whoparsed):
 #         query.commit() 
     
 def main():
-    threading.Thread(target=parseplayers,daemon=True).start()
+    # threading.Thread(target=parseplayers,daemon=True).start()
     # threading.Thread(target=matchrepairer,daemon=True).start()
     CORS(app, resources={r"/*": {"origins": ["*.lexi.tf","lexi.tf","*"] or "*"}})
     serve(app, host="0.0.0.0", port=3441, threads=20, connection_limit=200) 
@@ -365,9 +329,14 @@ def geturls():
         print("got a request for", requested, "demos from", request.headers["token"],
             "finished demos:", payload.get("finished_count", "unknown"))
 
-    with lock:
-        demos = list(itertools.islice(games,requested))
-        
+
+    if lock.acquire(timeout=30):
+        try:
+            demos = list(itertools.islice(games,max(requested,10)))
+        finally:
+            lock.release()
+    else:
+        return []
     # print(toparse)
     # print("sent",len(demos),"demos to",request.headers["token"])#,"in",f"{time.time()-now:.3f} seconds")
     return demos
