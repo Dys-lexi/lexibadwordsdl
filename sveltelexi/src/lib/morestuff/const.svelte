@@ -62,9 +62,11 @@
 	import werewolfLogo from '$lib/images/werewolf_bg_psd.png';
 	import wraithLogo from '$lib/images/wraith_bg_psd.png';
 	import yamatoLogo from '$lib/images/yamato_bg_psd.png';
+	import hiddenking from '$lib/images/nav_icon_team1_png.png';
+	import archmother from '$lib/images/nav_icon_team2_png.png';
 	// import copylogo from "$lib/images/copy.svg";
 
-	export { ClassLogo, Logo, copy, lucky, deadLogo, arrow, team3, team2 };
+	export { ClassLogo, Logo, copy, lucky, deadLogo, arrow, team3, team2,archorhidden };
 	export { ChatMessage };
 
 	export const defaultmatch: matchdata = {
@@ -195,6 +197,14 @@
 			<img src={logos[randomnumber % logos.length]} height={64} width={64} alt="" />
 		</a>
 	</div>
+{/snippet}
+
+{#snippet archorhidden(team=1)}
+	
+		
+			<img src={team==2 && hiddenking || archmother} class = {`wowiearchmotherlogohiddneking ${team == 1 && "archmother"}`} style="height: 100%; width: 100%; object-fit:contain" alt="" />
+	
+	
 {/snippet}
 
 {#snippet deadLogo(randomnumber = Math.floor(Math.random() * 1000))}

@@ -9,8 +9,7 @@
 	import { page } from '$app/state';
 	import type { matchdata, Playerdeadlock } from '$lib/morestuff/types';
 	import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
-	import { onMount } from 'svelte';
-	import { untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	let rowoverride = $state(0);
 	// import { search } from '$lib/remote/data.remote';
 	// let person = await(search({name:page.params.userid??= "",querycount:10,strict:true}))
@@ -117,6 +116,31 @@
 	// console.log(skellyresults.status);
 	let shouldshow: number = $state(0);
 
+	async function toggleMatch(button: HTMLButtonElement, index: number, match: matchdata | null) {
+		const opening = selected !== index;
+
+		if (selected !== null) {
+			selected = null;
+			// Let the grid reflow before measuring the clicked banner's row.
+			await tick();
+		}
+
+		if (opening) {
+			const clickedTop = button.getBoundingClientRect().top;
+			const rowsAbove = new Set<number>();
+			for (const card of matchGrid.querySelectorAll(':scope > div > button')) {
+				const top = card.getBoundingClientRect().top;
+				if (top < clickedTop) rowsAbove.add(top);
+			}
+			rowoverride = rowsAbove.size + 1;
+			selected = index;
+			if (match != null) matchthing = match;
+			await tick();
+		}
+
+		button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	}
+
 	async function loadmore(stateChanger: StateChanger) {
 		// console.log("tried to load more",resetpls)
 
@@ -154,25 +178,7 @@
 			<Matchbanner
 				{match_id}
 				{account_id}
-				onclick={(event, match) => {
-					console.log('wqdioqwd');
-					const clickedTop = event.currentTarget.getBoundingClientRect().top;
-					const rowsAbove = new Set<number>();
-					for (const card of matchGrid.querySelectorAll(':scope  > div > button')) {
-						const top = card.getBoundingClientRect().top;
-						if (top < clickedTop) rowsAbove.add(top);
-					}
-					// console.log(rowsAbove.size + 1,match_id);
-					rowoverride = rowsAbove.size + 1;
-					if (selected === i) {
-						selected = null;
-						return;
-					}
-					selected = i;
-					if (match != null) {
-						matchthing = match;
-					}
-				}}
+				onclick={(event, match) => toggleMatch(event.currentTarget, i, match)}
 				selected={selected === i}
 			/>
 			{#if selected === i}

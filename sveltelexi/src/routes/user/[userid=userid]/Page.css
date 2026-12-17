@@ -304,15 +304,39 @@
     /* text-justify:distribute-all-lines; */
 
 }
-
+.scrollthingy{
+	position: relative;
+}
+.dqwdwqdwq{
+	position: absolute;
+	height:100%;
+	width:100%;
+	top:0px;
+	left:0px;
+	background: linear-gradient(to bottom, rgba(0,0,0,0.3) 0%,rgba(0,0,0,0.0) 15%, rgba(0,0,0,0.0) 85% ,rgba(0,0,0,0.3) 100%); 
+	/* gradient(linear, 0% 20%, 8	0% 100%, from(#000000), to(#707070)); */
+	/* background-color: red; */
+}
 .fucking_css_fucking_grids{
     margin:5px;
     display:grid;
-    grid-template-columns: fit-content(150px) 1fr;
-    column-gap: 5px;
+    grid-template-columns: fit-content(150px) 20px 1fr;
+    column-gap: 2px;
+	overflow-y: scroll;
+	max-height: 500px;
     /* grid-template-rows: auto; */
+	  animation: expand-grid 0.2s ease-in-out;
 }
-
+@keyframes expand-grid {
+    from { max-height: 0; }
+    to   { max-height: 500px; }
+}
+.wowiearchmotherlogohiddneking{
+	filter: brightness(0.5) sepia(0.05) saturate(100);
+}
+.archmother{
+	filter: brightness(0.5) sepia(0.05) saturate(100) hue-rotate(180deg)
+}
 .timer{
     position:absolute;
 	z-index:2;
