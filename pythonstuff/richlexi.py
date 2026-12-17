@@ -154,7 +154,7 @@ status_display.start(refresh=True)
 def loadinggames():
     # with lock:
         progress.reset(tasks["main"], start=False, visible=True,description= "[pink]pulling matchids",total=1)
-        progress.reset(tasks["salted"], start=False, visible=True,total=1,moreinfo = "")
+        progress.reset(tasks["salted"], start=False, visible=True,total=1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]}")
 @on("loadinggamesdone")
 def loadinggames(queuesize,newtasks):
     # with lock:

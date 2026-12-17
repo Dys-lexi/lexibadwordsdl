@@ -30,20 +30,28 @@ with querywrapper() as query:
 def getbrokengames():
     with querywrapper() as query:
         print("pulling broken rows")
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) ORDER BY match_id DESC",(int(time.time())-3600*6,))
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) AND (retrycount < 5 OR retrycount IS NULL)",(int(time.time())-3600*6,))
         print("pulled broken rows")
         return list(map(lambda x: x[0],query.fetchall()))
 
+def getrealybrokengames():
+    with querywrapper() as query:
+        print("pulling realy broken rows")
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) ORDER BY retrycount LIMIT 10000",(int(time.time())-3600*24,))
+        print("pulled realy broken rows")
+        return list(map(lambda x: x[0],query.fetchall()))
 def getnewgames():
     print("here")
     brokengetter = ThreadPoolExecutor(max_workers=1)
-    future = brokengetter.submit(getbrokengames)
-    
+    future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)))
+    response = None
     while True:
         # if nothing finished in brokengetter, do nothing
         # elsewise, get the returnvalue, and submit another getbrokengames()
         now = time.time()
         callback("loadinggames")
+        if response != None and len(response) < 500:
+            time.sleep(10)
         with querywrapper() as query:
             # query.execute("SELECT match_id FROM match WHERE parsedcorrectly = false AND (unix IS NULL OR unix < %s) ORDER BY match_id LIMIT 1",(int(time.time())-3600*6,))
             # mostrecentmatchid = query.fetchone() #assume broken matchids are rouuughly next to teach other
@@ -81,7 +89,7 @@ def getnewgames():
             broken = future.result()
             print("adding",len(broken),"broken games")
             response = [*broken,*response]
-            future = brokengetter.submit(getbrokengames)
+            future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)))
         print("got matches in",f"{time.time() - now:.3f}")
         callback("loadinggamesdone",len(response),True)
         with ThreadPoolExecutor(max_workers=100) as executor:
@@ -97,6 +105,7 @@ def getnewgames():
                         continue
                     callback("gamerequested",completed,game)
                     yield game
+
                     
             
 
@@ -109,14 +118,15 @@ def makegamebetter(matchid):
     try:
         now = time.time()
         with querywrapper() as query:
-            query.execute("SELECT parsedcorrectly,unix FROM match WHERE match_id = %s LIMIT 1",(matchid,))
+            query.execute("SELECT parsedcorrectly,unix,duration_s FROM match WHERE match_id = %s LIMIT 1",(matchid,))
             output = query.fetchone()
-            if output and output[0] or output and  output[1] and output[1] > int(time.time())-3600*6: 
+            if output and output[0] and output[2] or output and  output[1] and output[1] > int(time.time())-3600*6: 
                 # already parsed
+                print("tried to double parse a match")
                 return
             if not output or not output[0]:
-                query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
-                query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s)",(matchid,False,int(time.time())))
+                # query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
+                query.execute("INSERT INTO match (match_id,parsedcorrectly,unix,retrycount) VALUES (%s,%s,%s,0) ON CONFLICT (match_id) DO UPDATE SET unix = EXCLUDED.unix, retrycount = match.retrycount + 1",(matchid,False,int(time.time())))
                 query.commit()
 
         r = requests.get(f"https://api.deadlock-api.com/v1/matches/{matchid}/salts",params={"disable_steam":"true"})
@@ -332,7 +342,7 @@ def geturls():
 
     if lock.acquire(timeout=30):
         try:
-            demos = list(itertools.islice(games,max(requested,10)))
+            demos = list(itertools.islice(games,min(requested,10)))
         finally:
             lock.release()
     else:

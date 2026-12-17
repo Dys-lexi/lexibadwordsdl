@@ -221,6 +221,7 @@ def init():
     unix INTEGER,
     winning_team INTEGER,
     parsedcorrectly BOOLEAN,
+    retrycount INTEGER,
     PRIMARY KEY (match_id)
     )""")
 
@@ -326,6 +327,7 @@ def init():
         ON m.account_id = p.account_id;
         """) #woa is fancy
     c.execute("ALTER TABLE chat ADD COLUMN IF NOT EXISTS tick INTEGER")
+    c.execute("ALTER TABLE match ADD COLUMN IF NOT EXISTS retrycount INTEGER")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_shortnames_account_id ON shortnames (account_id);")
     c.execute("ALTER MATERIALIZED VIEW shortnames SET TABLESPACE ssd_indexes")
     c.execute("ALTER INDEX idx_shortnames_account_id SET TABLESPACE ssd_indexes")
@@ -374,8 +376,10 @@ def init():
     c.execute("ALTER TABLESPACE ssd_indexes SET (effective_io_concurrency = 32)")
     c.execute("ALTER TABLESPACE ssd_indexes SET (random_page_cost = 1.1)")
     # c.execute("CREATE INDEX IF NOT EXISTS idx_match_parsedcorrectly ON match (parsedcorrectly)")
-    c.execute("DROP INDEX IF EXISTS idx_match_parsedcorrectly")
-    c.execute("CREATE INDEX IF NOT EXISTS idx_match_unparsed_match_id ON match (match_id) INCLUDE (unix) WHERE parsedcorrectly = false;")
+    c.execute("DROP INDEX IF EXISTS idx_match_unparsed_broken_match_id")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_match_unparsed_match_id ON match (match_id) INCLUDE (unix) WHERE parsedcorrectly = false")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_match_unparsed_broken_retrycount ON match (retrycount ASC NULLS LAST) INCLUDE (unix, match_id) WHERE parsedcorrectly = TRUE AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL);")
+
     # print("6")# c.execute( # barely used, as overshadowed by currentname
     #     """CREATE TABLE IF NOT EXISTS vanityurls (
     #         vanity TEXT PRIMARY KEY,
@@ -517,5 +521,5 @@ def init():
     pgpool.putconn(conn)
 if "chat" not in tables:
     init()
-# init()
+init()
 
