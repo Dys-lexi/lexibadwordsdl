@@ -171,7 +171,7 @@ def gamerequested(index, demourl):
 def broken():
     with lock:
         tabledata["valveproblem"] +=1 
-        progress.update(tasks["salted"], advance=  1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]} [gray]{tabledata["valveproblem"]}" )
+        progress.update(tasks["salted"], advance=  0,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]} [gray]{tabledata["valveproblem"]}" )
 
 @on("salted")
 def salted(sucses):

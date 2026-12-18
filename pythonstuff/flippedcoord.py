@@ -60,7 +60,7 @@ def getnewgames():
             
                 query.execute("SELECT match_id FROM match ORDER BY match_id DESC LIMIT 1")
                 output = query.fetchone()
-                mostrecentmatchid = output and output[0] or 138067450 or 138067446
+                mostrecentmatchid = output and output[0]+1 or 138067450 or 138067446
                 # print(output)
                 # print(mostrecentmatchid,"mostrecent")
     
@@ -103,9 +103,10 @@ def getnewgames():
                 for game in(map(lambda x: x.result() ,done)):
                     completed += 1
                     pending.update(itertools.islice(games, 1))
+                    callback("gamerequested",completed,game)
                     if not game:
                         continue
-                    callback("gamerequested",completed,game)
+                    
                     yield game
 
                     
@@ -145,8 +146,8 @@ def makegamebetterwrapper(matchid):
         output = query.fetchone()
         if output and output[0] and output[2] or output and  output[1] and output[1] > int(time.time())-3600*6: 
             # already parsed
-            # print("tried to double parse a match",matchid,output[2])
-            callback("salted",None)
+            print("tried to double parse a match",matchid,output, output[1] > int(time.time())-3600*6)
+            # callback("salted",None)
             return
         # if not output or not output[0]:
             # query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
