@@ -982,6 +982,10 @@ async fn coordinator_shares_queued_urls_and_submits_the_parse_response() {
                 }),
             )
             .route(
+                "/1422450/18_342.dem.bz2",
+                get(|| async { StatusCode::INTERNAL_SERVER_ERROR }),
+            )
+            .route(
                 "/fast",
                 get(|headers: HeaderMap| async move {
                     assert!(!headers.contains_key("token"));
@@ -1043,12 +1047,13 @@ async fn coordinator_shares_queued_urls_and_submits_the_parse_response() {
         let (count, first) = counts.recv().await.unwrap();
         assert_eq!(count, json!({"count": 54, "finished_count": 0}));
         let mut urls: Vec<_> = (1..=3).map(|id| format!("{slow}/{id}")).collect();
+        urls.push(format!("{base}/1422450/18_342.dem.bz2"));
         urls.push(format!("{base}/1422450/17_342.dem.bz2?version=1"));
         first.send(urls).unwrap();
 
-        // Two workers are busy and two URLs are waiting.
+        // Two workers are busy and three URLs are waiting.
         let (count, refill) = counts.recv().await.unwrap();
-        assert_eq!(count, json!({"count": 50, "finished_count": 0}));
+        assert_eq!(count, json!({"count": 49, "finished_count": 0}));
         gate.add_permits(1);
         let (single, reply) = bodies.recv().await.unwrap();
         assert_eq!(single.as_array().unwrap().len(), 1);
@@ -1068,6 +1073,7 @@ async fn coordinator_shares_queued_urls_and_submits_the_parse_response() {
         let (others, reply) = bodies.recv().await.unwrap();
         let missing = json!({"match_id": 17, "broken_reason": "404"});
         let others = others.as_array().unwrap();
+        assert!(others.iter().all(|entry| entry["match_id"] != 18));
         assert_eq!(others.iter().filter(|entry| **entry == missing).count(), 1);
         let mut ids: Vec<_> = others
             .iter()

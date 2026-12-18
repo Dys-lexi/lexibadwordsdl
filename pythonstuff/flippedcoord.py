@@ -30,7 +30,7 @@ with querywrapper() as query:
 def getbrokengames():
     with querywrapper() as query:
         print("pulling broken rows")
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) AND (retrycount < 5 OR retrycount IS NULL)",(int(time.time())-3600*6,))
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) AND (retrycount < 5 OR retrycount IS NULL)",(int(time.time())-3600*12,))
         print("pulled broken rows")
         return list(map(lambda x: x[0],query.fetchall()))
 
@@ -137,24 +137,25 @@ def iwanttoparsealotofmatchids(matchids):
 def makegamebetterwrapper(matchid):
     if type(matchid) == int:
         output = makegamebetter(matchid)
-    else:
-        with querywrapper() as query:
-            query.execute("SELECT parsedcorrectly,unix,duration_s FROM match WHERE match_id = %s LIMIT 1",(matchid[0],))
-            output = query.fetchone()
-            if output and output[0] and output[2] or output and  output[1] and output[1] > int(time.time())-3600*6: 
-                # already parsed
-                print("tried to double parse a match")
-                callback("salted",None)
-                return
-            if not output or not output[0]:
-                # query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
-                query.execute("INSERT INTO match (match_id,parsedcorrectly,unix,retrycount) VALUES (%s,%s,%s,0) ON CONFLICT (match_id) DO UPDATE SET unix = EXCLUDED.unix, parsedcorrectly = EXCLUDED.parsedcorrectly,  retrycount = match.retrycount + 1",(matchid[0],not bool(matchid[1]),int(time.time())))
-                query.commit()   
-        print("yipee",matchid)
-        callback("salted",matchid[1] and True or False)
-        return matchid[1] or None
-    callback("salted",output and True)
-    return output
+        callback("salted",output and True)
+        return output
+
+    with querywrapper() as query:
+        query.execute("SELECT parsedcorrectly,unix,duration_s FROM match WHERE match_id = %s LIMIT 1",(matchid[0],))
+        output = query.fetchone()
+        if output and output[0] and output[2] or output and  output[1] and output[1] > int(time.time())-3600*6: 
+            # already parsed
+            # print("tried to double parse a match",matchid,output[2])
+            callback("salted",None)
+            return
+        # if not output or not output[0]:
+            # query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
+        query.execute("INSERT INTO match (match_id,parsedcorrectly,unix,retrycount) VALUES (%s,%s,%s,0) ON CONFLICT (match_id) DO UPDATE SET unix = EXCLUDED.unix, parsedcorrectly = EXCLUDED.parsedcorrectly,  retrycount = match.retrycount + 1",(matchid[0],not bool(matchid[1]),int(time.time())))
+        query.commit()   
+    # print("yipee",matchid)
+    callback("salted",matchid[1] and True or False)
+    return matchid[1] or None
+
 def makegamebetter(matchid):
     try:
         now = time.time()
@@ -165,10 +166,10 @@ def makegamebetter(matchid):
                 # already parsed
                 print("tried to double parse a match")
                 return
-            if not output or not output[0]:
+            # if not output or not output[0]:
                 # query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
-                query.execute("INSERT INTO match (match_id,parsedcorrectly,unix,retrycount) VALUES (%s,%s,%s,0) ON CONFLICT (match_id) DO UPDATE SET unix = EXCLUDED.unix, parsedcorrectly = EXCLUDED.parsedcorrectly,  retrycount = match.retrycount + 1",(matchid,False,int(time.time())))
-                query.commit()
+            query.execute("INSERT INTO match (match_id,parsedcorrectly,unix,retrycount) VALUES (%s,%s,%s,0) ON CONFLICT (match_id) DO UPDATE SET unix = EXCLUDED.unix, parsedcorrectly = EXCLUDED.parsedcorrectly,  retrycount = match.retrycount + 1",(matchid,False,int(time.time())))
+            query.commit()
 
         r = requests.get(f"https://api.deadlock-api.com/v1/matches/{matchid}/salts",params={"disable_steam":"true"})
         if r.status_code == 429 or r.status_code == 500 or r.status_code == 404 or not r.ok:
@@ -221,8 +222,9 @@ def parsegame(game,whoparsed):
         if "broken_reason" in game:
             print("GAME BROKEY",game)
             with querywrapper() as query:
-                query.execute("UPDATE match SET retrycount = 10 WHERE match_id = %s",(game["match_id"],))
+                query.execute("UPDATE match SET retrycount = 10, parsedcorrectly = TRUE  WHERE match_id = %s",(game["match_id"],))
                 query.commit()
+            callback("broken")
             return
         # now = time.time()
         game = game["results"]["deadlock-chat-messages"]
@@ -368,7 +370,7 @@ def submitdemo():
     for game in request.get_json():
         # print("parsed game",game["results"]["deadlock-chat-messages"]["match"]["match_id"],"with",request.headers["token"])
         parser.submit(parsegame, game,request.headers["token"]),
-    callback("submitdemo", request.headers["token"],len(request.get_json()),parser._work_queue.qsize())
+    callback("submitdemo", request.headers["token"],len(list(filter(lambda x: "broken_reason" not in x,request.get_json()))),parser._work_queue.qsize())
     return {"great":"good"}
 
 @app.route("/geturls",methods=["POST"])
@@ -384,7 +386,7 @@ def geturls():
 
     if lock.acquire(timeout=30):
         try:
-            demos = list(itertools.islice(games,min(requested,10)))
+            demos = list(itertools.islice(games,min(requested,50)))
         finally:
             lock.release()
     else:

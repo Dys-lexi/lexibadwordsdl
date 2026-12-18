@@ -128,7 +128,7 @@ class StatusDisplay(Live):
             except (OSError, ValueError) as error:
                 self.console.log(f"Could not write status snapshot: {error}", markup=False)
 
-tabledata = {"completed": 0, "democorrect": 0, "demoretry": 0, "demobad": 0}
+tabledata = {"completed": 0, "democorrect": 0, "demoretry": 0, "demobad": 0, "valveproblem":0}
 progress = Progress(
     TextColumn("[progress.description]{task.description}"),
     TaskBarColumn(pulse_style="yellow", complete_style="cyan", finished_style="green"),
@@ -154,7 +154,7 @@ status_display.start(refresh=True)
 def loadinggames():
     # with lock:
         progress.reset(tasks["main"], start=False, visible=True,description= "[pink]pulling matchids",total=1)
-        progress.reset(tasks["salted"], start=False, visible=True,total=1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]}")
+        progress.reset(tasks["salted"], start=False, visible=True,total=1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]} [gray]{tabledata["valveproblem"]}")
 @on("loadinggamesdone")
 def loadinggames(queuesize,newtasks):
     # with lock:
@@ -167,6 +167,11 @@ def loadinggames(queuesize,newtasks):
 def gamerequested(index, demourl):
     # with lock:
         progress.update(tasks["main"], completed=index, )
+@on("broken")
+def broken():
+    with lock:
+        tabledata["valveproblem"] +=1 
+        progress.update(tasks["salted"], advance=  1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]} [gray]{tabledata["valveproblem"]}" )
 
 @on("salted")
 def salted(sucses):
@@ -174,7 +179,7 @@ def salted(sucses):
         tabledata["democorrect"] += int(sucses is True)
         tabledata["demoretry"] += int(sucses is None)
         tabledata["demobad"] += int(sucses is False)
-        progress.update(tasks["salted"], advance=  1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]}" )
+        progress.update(tasks["salted"], advance=  1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]} [gray]{tabledata["valveproblem"]}" )
 @on("savedgame")
 def savedgame(match_id,timetosave,savequeue,whoparsed):
     tabledata.setdefault("savestatus",{"demos":[]})
