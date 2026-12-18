@@ -51,7 +51,8 @@ class Statsstuff(ProgressColumn):
             return Text("waiting for data")
         cutoff = min(90,task.fields["savedata"]["demos"] and now-task.fields["savedata"]["demos"][0] or 60)
         persecond = f"{len(list(itertools.dropwhile(lambda x: x < now - cutoff,task.fields["savedata"]["demos"])))/cutoff:>3.2f}"
-        behind = " ".join([str(int(task.fields["savedata"]["timestamp"])//3600).rjust(4),"h", str(int(((task.fields["savedata"]["timestamp"]) % 3600) // 60)).rjust(2),"m", str(int((task.fields["savedata"]["timestamp"]) % 60)).rjust(2),"s"])
+        seconds = int(now - task.fields["savedata"]["newest_unix"])
+        behind = f"{seconds//3600:>4} h {seconds%3600//60:>2} m {seconds%60:>2} s"
         savequeue = task.fields["savedata"]["savequeue"]
         # return Text(f"Saves/S: [gold]{persecond}[white] behind: [gold]{behind}[white] Savequeue: [gold]{savequeue:>3}[white] Mostrecentmatchid: [gold]{task.fields["savedata"]["lastmatchid"]:>3}[white]")
         # return Text("woag")
@@ -182,13 +183,16 @@ def salted(sucses):
         progress.update(tasks["salted"], advance=  1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]} [gray]{tabledata["valveproblem"]}" )
 @on("savedgame")
 def savedgame(match_id,timetosave,savequeue,whoparsed):
-    tabledata.setdefault("savestatus",{"demos":[]})
+    tabledata.setdefault("savestatus",{"demos":[], "newest_unix": 0})
     now = int(time.time())
-    tabledata["savestatus"]["demos"] = list(itertools.dropwhile(lambda x: x < now - 120,[*tabledata["savestatus"]["demos"],now]))
-    tabledata["savestatus"]["lastmatchid"] = match_id
-    tabledata["savestatus"]["timestamp"] = timetosave
-    tabledata["savestatus"]["savequeue"] = savequeue
-    savestats.update(statsbar,savedata = tabledata["savestatus"])
+    status = tabledata["savestatus"]
+    status["demos"] = list(itertools.dropwhile(lambda x: x < now - 120,[*status["demos"],now]))
+    match_unix = now - timetosave
+    if match_unix > status["newest_unix"]:
+        status["newest_unix"] = match_unix
+        status["lastmatchid"] = match_id
+    status["savequeue"] = savequeue
+    savestats.update(statsbar,savedata = status)
 @on("heardfrom")
 def heardfrom(token):
     with lock:
