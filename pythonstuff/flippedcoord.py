@@ -37,7 +37,7 @@ def getbrokengames():
 def getrealybrokengames():
     with querywrapper() as query:
         print("pulling realy broken rows")
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) ORDER BY retrycount, unix LIMIT 10000",(int(time.time())-3600*24,))
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) ORDER BY retrycount  ASC NULLS FIRST, unix NULLS FIRST, match_id LIMIT 10000",(int(time.time())-3600*24,))
         print("pulled realy broken rows")
         return list(map(lambda x: x[0],query.fetchall()))
 def getnewgames():
@@ -90,6 +90,8 @@ def getnewgames():
             print("adding",len(broken),"broken games")
             response = [*broken,*response]
             future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)))
+        demos =  iwanttoparsealotofmatchids(response)
+        response = list(map(lambda x: x in demos and (x,demos[x]) or x , response))
         print("got matches in",f"{time.time() - now:.3f}")
         callback("loadinggamesdone",len(response),True)
         with ThreadPoolExecutor(max_workers=100) as executor:
@@ -110,8 +112,47 @@ def getnewgames():
             
 
         # yield from map(lambda x: functools.partial(makegamebetter,x),response)
+
+def iwanttoparsealotofmatchids(matchids):
+    output = {}
+    while len(matchids):
+        try:
+            r = requests.post("https://api.deadlock-api.com/v1/graphql",json={"query":f"{{ match_salts(where: {{ match_id: {{ in: {str(matchids[:1000])} }} }}, limit: 1000) {{ match_id demo_url }} }}"})
+            matchids = matchids[1000:]
+        # print(json.dumps(r.json(),indent=4))
+            if r.ok:
+                output = {**output, **dict(map(lambda x: (x["match_id"],x["demo_url"]) ,r.json()["data"]["match_salts"]))}
+            else:
+                print(r.status_code)
+                print(r.text)
+        except:
+            traceback.print_exc()
+    return output
+
+# print("yipee")
+# print(iwanttoparsealotofmatchids([138067446, 138067450]))
+# print(type(5) == int)
+# time.sleep(100)
+
 def makegamebetterwrapper(matchid):
-    output = makegamebetter(matchid)
+    if type(matchid) == int:
+        output = makegamebetter(matchid)
+    else:
+        with querywrapper() as query:
+            query.execute("SELECT parsedcorrectly,unix,duration_s FROM match WHERE match_id = %s LIMIT 1",(matchid[0],))
+            output = query.fetchone()
+            if output and output[0] and output[2] or output and  output[1] and output[1] > int(time.time())-3600*6: 
+                # already parsed
+                print("tried to double parse a match")
+                callback("salted",None)
+                return
+            if not output or not output[0]:
+                # query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
+                query.execute("INSERT INTO match (match_id,parsedcorrectly,unix,retrycount) VALUES (%s,%s,%s,0) ON CONFLICT (match_id) DO UPDATE SET unix = EXCLUDED.unix, parsedcorrectly = EXCLUDED.parsedcorrectly,  retrycount = match.retrycount + 1",(matchid[0],not bool(matchid[1]),int(time.time())))
+                query.commit()   
+        print("yipee",matchid)
+        callback("salted",matchid[1] and True or False)
+        return matchid[1] or None
     callback("salted",output and True)
     return output
 def makegamebetter(matchid):
@@ -126,7 +167,7 @@ def makegamebetter(matchid):
                 return
             if not output or not output[0]:
                 # query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
-                query.execute("INSERT INTO match (match_id,parsedcorrectly,unix,retrycount) VALUES (%s,%s,%s,0) ON CONFLICT (match_id) DO UPDATE SET unix = EXCLUDED.unix, retrycount = match.retrycount + 1",(matchid,False,int(time.time())))
+                query.execute("INSERT INTO match (match_id,parsedcorrectly,unix,retrycount) VALUES (%s,%s,%s,0) ON CONFLICT (match_id) DO UPDATE SET unix = EXCLUDED.unix, parsedcorrectly = EXCLUDED.parsedcorrectly,  retrycount = match.retrycount + 1",(matchid,False,int(time.time())))
                 query.commit()
 
         r = requests.get(f"https://api.deadlock-api.com/v1/matches/{matchid}/salts",params={"disable_steam":"true"})
@@ -142,6 +183,7 @@ def makegamebetter(matchid):
         if "demo_url" in r.json() and not r.json()["demo_url"]:
             # print("failed here2",r.text)
             with querywrapper() as query:
+                # print(matchid)
                 query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s) ON CONFLICT (match_id) DO UPDATE SET parsedcorrectly = %s",(matchid,True,int(time.time()),True))
                 query.commit()
             return False

@@ -20,8 +20,10 @@ with querywrapper() as query:
     # query.execute("DELETE FROM chat WHERE match_id = %s",(155038191,))
     # query.execute("DELETE FROM chat WHERE match_id = %s",(155043232,))
     # query.execute("DELETE FROM chat WHERE match_id = %s",(155047478,))
-    query.execute(" SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) ORDER BY retrycount LIMIT 10000",(int(time.time())-3600*24,))
-    print("e",len(query.fetchall()))
+    query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) ORDER BY retrycount  ASC NULLS FIRST, unix NULLS FIRST, match_id LIMIT 10000",(int(time.time())-3600*24,))
+    output = query.fetchall()
+    print("e",len(output))
+    print(output[:5])
     # print("meow\n","\n".join(list(map(str,query.fetchall()))))
     # query.commit()
     # for row in query.fetchall():
