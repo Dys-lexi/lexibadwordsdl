@@ -37,7 +37,7 @@ def getbrokengames():
 def getrealybrokengames():
     with querywrapper() as query:
         print("pulling realy broken rows")
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) ORDER BY retrycount LIMIT 10000",(int(time.time())-3600*24,))
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) ORDER BY retrycount, unix LIMIT 10000",(int(time.time())-3600*24,))
         print("pulled realy broken rows")
         return list(map(lambda x: x[0],query.fetchall()))
 def getnewgames():
@@ -65,7 +65,7 @@ def getnewgames():
                 # print(mostrecentmatchid,"mostrecent")
     
         print("doing new matches")
-        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*9)})
+        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*12)})
         if "application/json" not in r.headers.get("Content-Type", ""):
             print(r.text)
             print("failed to parse match metadata")
@@ -95,7 +95,7 @@ def getnewgames():
         with ThreadPoolExecutor(max_workers=100) as executor:
             games = (executor.submit(makegamebetterwrapper, game) for game in response)
             completed = 0
-            pending = set(itertools.islice(games,20))
+            pending = set(itertools.islice(games,50))
             while pending:       
                 done, pending = wait(pending, return_when=FIRST_COMPLETED)
                 for game in(map(lambda x: x.result() ,done)):
@@ -303,6 +303,7 @@ parser = ThreadPoolExecutor(max_workers=10)
 @app.before_request
 def before_request():
     # print("woag")
+    
     if request.method == "OPTIONS":
         return
     

@@ -210,6 +210,12 @@ services:
     #   - search                                                                                                                                                                                                                                                                                                                                                                                                                                                                
     restart: unless-stopped
   deadnginx:
+    logging:
+      driver: json-file
+      options:
+        mode: "non-blocking"
+        max-buffer-size: "4m"
+        max-size: "10m"
     restart: always
     image: nginx:1-alpine
     ports:

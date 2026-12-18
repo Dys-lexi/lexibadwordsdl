@@ -20,9 +20,10 @@ with querywrapper() as query:
     # query.execute("DELETE FROM chat WHERE match_id = %s",(155038191,))
     # query.execute("DELETE FROM chat WHERE match_id = %s",(155043232,))
     # query.execute("DELETE FROM chat WHERE match_id = %s",(155047478,))
-    query.execute("SET track_io_timing = on; EXPLAIN  (ANALYZE, BUFFERS, SETTINGS)  SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) ORDER BY retrycount LIMIT 10000",(int(time.time())-3600*24,))
-    print("meow\n","\n".join(list(map(str,query.fetchall()))))
-    query.commit()
+    query.execute(" SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) ORDER BY retrycount LIMIT 10000",(int(time.time())-3600*24,))
+    print("e",len(query.fetchall()))
+    # print("meow\n","\n".join(list(map(str,query.fetchall()))))
+    # query.commit()
     # for row in query.fetchall():
         # print(row)
     # query.execute("SELECT * FROM events WHERE victim_dropped_souls IS NOT NULL LIMIT 10")

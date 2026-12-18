@@ -376,9 +376,9 @@ def init():
     c.execute("ALTER TABLESPACE ssd_indexes SET (effective_io_concurrency = 32)")
     c.execute("ALTER TABLESPACE ssd_indexes SET (random_page_cost = 1.1)")
     # c.execute("CREATE INDEX IF NOT EXISTS idx_match_parsedcorrectly ON match (parsedcorrectly)")
-    c.execute("DROP INDEX IF EXISTS idx_match_unparsed_broken_match_id")
+    # c.execute("DROP INDEX IF EXISTS idx_match_unparsed_broken_retrycount")
     c.execute("CREATE INDEX IF NOT EXISTS idx_match_unparsed_match_id ON match (match_id) INCLUDE (unix) WHERE parsedcorrectly = false")
-    c.execute("CREATE INDEX IF NOT EXISTS idx_match_unparsed_broken_retrycount ON match (retrycount ASC NULLS LAST) INCLUDE (unix, match_id) WHERE parsedcorrectly = TRUE AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL);")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_match_unparsed_broken_retrycount ON match (retrycount ASC NULLS LAST, unix) INCLUDE (unix, match_id) WHERE parsedcorrectly = TRUE AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL);")
 
     # print("6")# c.execute( # barely used, as overshadowed by currentname
     #     """CREATE TABLE IF NOT EXISTS vanityurls (
