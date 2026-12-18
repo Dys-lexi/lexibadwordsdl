@@ -218,12 +218,11 @@ def makegamebetter(matchid):
 def parsegame(game,whoparsed):
     try:
     # print(type(game))
-        if type(game) == tuple:
-            print("could not parse",game)
-            if game[1]:
-                with querywrapper() as query:
-                    query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",(game[0],False,int(time.time())))
-                    query.commit()
+        if "broken_reason" in game:
+            print("GAME BROKEY",game)
+            with querywrapper() as query:
+                query.execute("UPDATE match SET retrycount = 10 WHERE match_id = %s",(game["match_id"],))
+                query.commit()
             return
         # now = time.time()
         game = game["results"]["deadlock-chat-messages"]

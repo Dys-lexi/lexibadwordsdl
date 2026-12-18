@@ -57,6 +57,21 @@ impl ReplayClient {
             sleep_until(deadline).await;
         }
     }
+
+    async fn fetch(
+        &self,
+        request: reqwest::RequestBuilder,
+        log: &DownloadLog,
+    ) -> Result<Response, ApiError> {
+        let response = self.read(request.send()).await?;
+        if response.status() == StatusCode::NOT_FOUND {
+            return Err(ApiError {
+                missing_match_id: log.match_id,
+                ..failed(format!("replay server returned HTTP {}", response.status()))
+            });
+        }
+        Ok(response)
+    }
 }
 
 pub(super) struct DownloadLog {
@@ -84,7 +99,7 @@ impl DownloadLog {
             match_id: url
                 .path_segments()
                 .and_then(|mut parts| parts.next_back())
-                .and_then(|name| name.split('_').next())
+                .and_then(|name| name.split(['_', '.']).next())
                 .and_then(|id| id.parse().ok()),
             started: Instant::now(),
             received_bytes: AtomicU64::new(0),
@@ -190,12 +205,12 @@ async fn transfer(
     log: &mut DownloadLog,
 ) -> Result<Vec<u8>, ApiError> {
     match client
-        .read(
+        .fetch(
             client
                 .http
                 .get(url.clone())
-                .header(header::RANGE, "bytes=0-0")
-                .send(),
+                .header(header::RANGE, "bytes=0-0"),
+            log,
         )
         .await
     {
@@ -216,6 +231,7 @@ async fn transfer(
                     log.event("download_ranged_started", json!({"ranges": RANGE_WORKERS}));
                     match read_ranged(client, &url, size, validator.as_ref(), log).await {
                         Ok(bytes) => return Ok(bytes),
+                        Err(error) if error.missing_match_id.is_some() => return Err(error),
                         Err(error) => log.event(
                             "download_fallback",
                             json!({"stage": "ranged", "reason": error.message}),
@@ -233,12 +249,13 @@ async fn transfer(
             "download_fallback",
             json!({"stage": "probe", "http_status": response.status().as_u16()}),
         ),
+        Err(error) if error.missing_match_id.is_some() => return Err(error),
         Err(error) => log.event(
             "download_fallback",
             json!({"stage": "probe", "reason": error.message}),
         ),
     }
-    let response = client.read(client.http.get(url).send()).await?;
+    let response = client.fetch(client.http.get(url), log).await?;
     read_sequential(client, response, limit, log).await
 }
 
@@ -264,7 +281,7 @@ async fn read_ranged(
             if let Some((_, value)) = validator {
                 request = request.header(header::IF_RANGE, value.clone());
             }
-            let mut response = client.read(request.send()).await?;
+            let mut response = client.fetch(request, log).await?;
             if response.status() != StatusCode::PARTIAL_CONTENT
                 || content_range(&response) != Some((start, end, size))
             {

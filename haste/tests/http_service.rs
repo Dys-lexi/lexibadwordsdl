@@ -1042,13 +1042,13 @@ async fn coordinator_shares_queued_urls_and_submits_the_parse_response() {
     tokio::time::timeout(Duration::from_secs(45), async {
         let (count, first) = counts.recv().await.unwrap();
         assert_eq!(count, json!({"count": 54, "finished_count": 0}));
-        first
-            .send((1..=3).map(|id| format!("{slow}/{id}")).collect())
-            .unwrap();
+        let mut urls: Vec<_> = (1..=3).map(|id| format!("{slow}/{id}")).collect();
+        urls.push(format!("{base}/1422450/17_342.dem.bz2?version=1"));
+        first.send(urls).unwrap();
 
-        // Two workers are busy and one URL is waiting.
+        // Two workers are busy and two URLs are waiting.
         let (count, refill) = counts.recv().await.unwrap();
-        assert_eq!(count, json!({"count": 51, "finished_count": 0}));
+        assert_eq!(count, json!({"count": 50, "finished_count": 0}));
         gate.add_permits(1);
         let (single, reply) = bodies.recv().await.unwrap();
         assert_eq!(single.as_array().unwrap().len(), 1);
@@ -1066,10 +1066,12 @@ async fn coordinator_shares_queued_urls_and_submits_the_parse_response() {
         assert_eq!(batch, single);
         reply.send(StatusCode::NO_CONTENT).unwrap();
         let (others, reply) = bodies.recv().await.unwrap();
+        let missing = json!({"match_id": 17, "broken_reason": "404"});
+        let others = others.as_array().unwrap();
+        assert_eq!(others.iter().filter(|entry| **entry == missing).count(), 1);
         let mut ids: Vec<_> = others
-            .as_array()
-            .unwrap()
             .iter()
+            .filter(|entry| **entry != missing)
             .chain(single.as_array().unwrap())
             .map(|entry| {
                 entry["results"]["deadlock-chat-messages"]["match"]["match_id"]

@@ -141,6 +141,7 @@ struct ApiError {
     status: StatusCode,
     code: &'static str,
     message: String,
+    missing_match_id: Option<u64>,
 }
 
 impl ApiError {
@@ -149,6 +150,7 @@ impl ApiError {
             status,
             code,
             message: message.into(),
+            missing_match_id: None,
         }
     }
 

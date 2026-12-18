@@ -12,7 +12,7 @@ use tokio::{
     time::{Instant, sleep, sleep_until},
 };
 
-use super::{Config, ParseRequest, Runner, app_state, process_demo};
+use super::{ApiError, Config, ParseRequest, Runner, app_state, process_demo};
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
 const EMPTY_QUEUE_DELAY: Duration = Duration::from_secs(30);
@@ -204,6 +204,9 @@ pub async fn run_with_token(
             Some(worker) = workers.join_next(), if !workers.is_empty() => {
                 match worker? {
                     Ok(body) => finished.push_back(body),
+                    Err(ApiError { missing_match_id: Some(match_id), .. }) => {
+                        finished.push_back(json!({"match_id": match_id, "broken_reason": "404"}).to_string());
+                    }
                     Err(error) => eprintln!("replay failed ({}): {}", error.code, error.message),
                 }
             }

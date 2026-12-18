@@ -17,7 +17,9 @@ An empty array or empty successful response starts a 30-second wait before the
 next refill. Workers continue processing and submitting demos during the wait.
 
 Haste posts completed replays to `COORDINATOR_ENDPOINT/submitdemo` as a JSON
-array, including when only one replay is ready. Both coordinator requests carry
+array, including when only one replay is ready. A replay URL that returns HTTP
+404 contributes an entry such as `{"match_id":134763078,"broken_reason":"404"}`.
+Haste reads the numeric match ID from the replay filename. Both coordinator requests carry
 the `Token` header and have a 24-hour timeout per attempt. A base URL ending
 in `/abc` gives the routes `/abc/geturls` and `/abc/submitdemo`.
 
