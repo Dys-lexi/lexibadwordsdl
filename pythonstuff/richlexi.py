@@ -34,7 +34,7 @@ class LastSeenColumn(ProgressColumn):
         now = time.time()
         cutoff = min(60,task.fields["demos"] and now-task.fields["demos"][0] or 60)
         # persecond = f"{len(list(itertools.dropwhile(lambda x: x < now - cutoff,task.fields["demos"])))/cutoff:.2f}"
-        return Text(f"seen {seconds:>3}s ago {len(list(itertools.dropwhile(lambda x: x < now - cutoff,task.fields["demos"])))/cutoff:.2f} demos/s")
+        return Text.from_markup(f"{"[red]" if seconds > 60 else "[white]"}{len(list(itertools.dropwhile(lambda x: x < now - cutoff,task.fields["demos"])))/cutoff:.2f} demos/s {task.fields["whoparsed"]:>10,} total parsed")
 class TaskBarColumn(BarColumn):
     def render(self, task):
         bar = super().render(task)
@@ -173,6 +173,12 @@ def broken():
         tabledata["valveproblem"] +=1 
         progress.update(tasks["salted"], advance=  0,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]} [gray]{tabledata["valveproblem"]}" )
 
+parser_totals = {}
+
+def set_parser_totals(totals):
+    with lock:
+        parser_totals.update(totals)
+
 @on("salted")
 def salted(sucses):
     with lock:
@@ -182,20 +188,24 @@ def salted(sucses):
         progress.update(tasks["salted"], advance=  1,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]} [gray]{tabledata["valveproblem"]}" )
 @on("savedgame")
 def savedgame(match_id,timetosave,savequeue,whoparsed):
-    tabledata.setdefault("savestatus",{"demos":[]})
-    now = int(time.time())
-    tabledata["savestatus"]["demos"] = list(itertools.dropwhile(lambda x: x < now - 120,[*tabledata["savestatus"]["demos"],now]))
-    tabledata["savestatus"]["lastmatchid"] = match_id
-    tabledata["savestatus"]["timestamp"] = timetosave
-    tabledata["savestatus"]["savequeue"] = savequeue
-    savestats.update(statsbar,savedata = tabledata["savestatus"])
+    with lock:
+        parser_totals[whoparsed] = parser_totals.get(whoparsed, 0) + 1
+        if whoparsed in downloadertasks:
+            downloaderprogress.update(downloadertasks[whoparsed], whoparsed=parser_totals[whoparsed])
+        tabledata.setdefault("savestatus",{"demos":[]})
+        now = int(time.time())
+        tabledata["savestatus"]["demos"] = list(itertools.dropwhile(lambda x: x < now - 120,[*tabledata["savestatus"]["demos"],now]))
+        tabledata["savestatus"]["lastmatchid"] = match_id
+        tabledata["savestatus"]["timestamp"] = timetosave
+        tabledata["savestatus"]["savequeue"] = savequeue
+        savestats.update(statsbar,savedata = tabledata["savestatus"])
 @on("heardfrom")
 def heardfrom(token):
     with lock:
         tabledata.setdefault(token,{"demos":[]})
         if token not in downloadertasks:
             downloadertasks[token] = downloaderprogress.add_task(
-                f"[white]{token}", total=None, complete_style="cyan",lastseen=int(time.time()),demos=[]
+                f"[white]{token}", total=None, complete_style="cyan",lastseen=int(time.time()),demos=[],whoparsed=parser_totals.get(token,0)
             )
         downloaderprogress.update(downloadertasks[token],lastseen= int(time.time()))
 @on("submitdemo")
@@ -207,10 +217,9 @@ def submitdemo(token,democount,savequeue):
         tabledata["completed"] += democount
         if token not in downloadertasks:
             downloadertasks[token] = downloaderprogress.add_task(
-                f"[white]{token}", total=None,lastseen=int(time.time()), complete_style="cyan",demos=[]
+                f"[white]{token}", total=None,lastseen=int(time.time()), complete_style="cyan",demos=[],whoparsed=parser_totals.get(token,0)
             )
-        downloaderprogress.update(
-            downloadertasks[token],  advance=democount,demos=tabledata[token]["demos"])
+        downloaderprogress.update(downloadertasks[token],  advance=democount,demos=tabledata[token]["demos"])
 
 @on("geturl")
 def geturl(token,count):

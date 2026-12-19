@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { pullinfo } from '$lib/remote/data.remote';
 	import { onMount } from 'svelte';
-	import { team2, team3, defaultmatch,archorhidden } from './const.svelte';
+	import { team2, team3, defaultmatch, archorhidden } from './const.svelte';
 	import type { chatmessage, matchdata } from './types';
 	// import {defaultmatch} from "./const.svelte"
 	import { ChatMessage } from '$lib/morestuff/const.svelte';
 	// import { untrack } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
+	import { goto } from '$app/navigation';
 	import { message } from 'valibot';
 	let {
 		match_id,
@@ -62,38 +63,39 @@
 </script>
 
 <div class="scrollthingy">
-
 	<!-- YIPPEEE -->
-	 {#if chatmessages != null && chatmessages.length != 0}
-	<div class="fucking_css_fucking_grids">
-		{#each chatmessages as message, i}
-			<!-- <div class="displayamessage" > -->
-			<div
-				class="name"
-				style={message.account_id == account_id ? `color:#99FFD6;` : 'color:#FFEFD7;'}
-			>
-				{matchthing?.players?.[message.account_id]?.personaname ?? 'IDK'}
-			</div>{@render archorhidden((matchthing.players[message.account_id].team  ?? 1) - 1)}
-			<div style="position:relative">
-				<div class="timer">
-					{Math.floor((message.game_time - smallest) / 60)}:{String(
-						(message.game_time - smallest) % 60
-					).padStart(2, '0')}
+	{#if chatmessages != null && chatmessages.length != 0}
+		<div class="fucking_css_fucking_grids">
+			{#each chatmessages as message, i}
+				<!-- <div class="displayamessage" > -->
+				<button
+				onclick={async () => {await goto(`/user/${message.account_id}`);}}
+					class="name"
+					style={message.account_id == account_id ? `color:#99FFD6;` : 'color:#FFEFD7;'}
+				>
+					{matchthing?.players?.[message.account_id]?.personaname ?? 'IDK'}
+				</button>
+				{@render archorhidden((matchthing.players[message.account_id].team ?? 1) - 1)}
+				<div style="position:relative">
+					<div class="timer">
+						{Math.floor((message.game_time - smallest) / 60)}:{String(
+							(message.game_time - smallest) % 60
+						).padStart(2, '0')}
+					</div>
+
+					{@render ChatMessage(
+						message.text,
+						message.all_chat,
+						matchthing.players[message.account_id].class_id ?? 2
+					)}
 				</div>
-				
-				{@render ChatMessage(
-					message.text,
-					message.all_chat,
-					matchthing.players[message.account_id].class_id ?? 2
-				)}
-			</div>
-			<!-- </div> -->
-		{/each}
-	</div>
+				<!-- </div> -->
+			{/each}
+		</div>
 	{:else if chatmessages != null}
-	no chat messages found :(
+		no chat messages found :(
 	{:else}
-	loading!
+		loading!
 	{/if}
 	<!-- <div class = "dqwdwqdwq"> </div> -->
 </div>

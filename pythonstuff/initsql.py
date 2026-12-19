@@ -344,6 +344,7 @@ def init():
     # """)
     # c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_mostrecentmatch_account_id ON mostrecentmatch (account_id)")
     c.execute("ALTER table playermatchcount SET TABLESPACE ssd_indexes")
+    c.execute("ALTER table whoparsed SET TABLESPACE ssd_indexes")
     c.execute("ALTER table aliases SET TABLESPACE ssd_indexes")
     
     c.execute("ALTER index idx_playermatchcount_account_id SET TABLESPACE ssd_indexes")
@@ -522,5 +523,5 @@ def init():
     pgpool.putconn(conn)
 if "chat" not in tables:
     init()
-init()
+# init()
 

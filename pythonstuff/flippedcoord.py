@@ -9,7 +9,7 @@ from psycopg2.extras import Json
 import itertools
 from initsql import *
 # print("meow")
-from richlexi import callback, on
+from richlexi import callback, on, set_parser_totals
 # print("mew")
 from flask_cors import CORS
 from flask import Flask, jsonify, request, send_from_directory, send_file, Response
@@ -42,8 +42,8 @@ def getrealybrokengames():
         return list(map(lambda x: x[0],query.fetchall()))
 def getnewgames():
     print("here")
-    brokengetter = ThreadPoolExecutor(max_workers=1)
-    future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)))
+    # brokengetter = ThreadPoolExecutor(max_workers=1)
+    # future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)))
     response = None
     while True:
         # if nothing finished in brokengetter, do nothing
@@ -52,6 +52,7 @@ def getnewgames():
         callback("loadinggames")
         if response != None and len(response) < 500:
             time.sleep(10)
+        print("doing new matches")
         with querywrapper() as query:
             # query.execute("SELECT match_id FROM match WHERE parsedcorrectly = false AND (unix IS NULL OR unix < %s) ORDER BY match_id LIMIT 1",(int(time.time())-3600*6,))
             # mostrecentmatchid = query.fetchone() #assume broken matchids are rouuughly next to teach other
@@ -64,7 +65,7 @@ def getnewgames():
                 # print(output)
                 # print(mostrecentmatchid,"mostrecent")
     
-        print("doing new matches")
+        
         r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*12)})
         if "application/json" not in r.headers.get("Content-Type", ""):
             print(r.text)
@@ -85,11 +86,12 @@ def getnewgames():
         # print("pulled matches")
 
         # yield list(map(lambda x: x["match_id"],r.json()))
-        if future.done():
-            broken = future.result()
-            print("adding",len(broken),"broken games")
-            response = [*broken,*response]
-            future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)))
+        # if future.done():
+        #     broken = future.result()
+        #     print("adding",len(broken),"broken games")
+        #     response = [*broken,*response]
+        #     future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)))
+        response = [*(random.choice((getrealybrokengames,getbrokengames))()),*response]
         demos =  iwanttoparsealotofmatchids(response)
         response = list(map(lambda x: x in demos and (x,demos[x]) or x , response))
         print("got matches in",f"{time.time() - now:.3f}")
@@ -147,7 +149,7 @@ def makegamebetterwrapper(matchid):
         if output and output[0] and output[2] or output and  output[1] and output[1] > int(time.time())-3600*6: 
             # already parsed
             print("tried to double parse a match",matchid,output, output[1] > int(time.time())-3600*6)
-            # callback("salted",None)
+            callback("salted",None)
             return
         # if not output or not output[0]:
             # query.execute("DELETE FROM match WHERE match_id = %s",(matchid,))
@@ -326,6 +328,9 @@ def parsegame(game,whoparsed):
         # print("saved game",game["match"]["match_id"],(int(time.time()-game["match"]["unix"])//3600),"h", int(((time.time()-game["match"]["unix"]) % 3600) // 60),"m", int((time.time()-game["match"]["unix"]) % 60),"s behind",f"Pending save tasks: {parser._work_queue.qsize()}")
         callback("savedgame",game["match"]["match_id"],int(time.time()-game["match"]["unix"]),parser._work_queue.qsize(),whoparsed)
     except:
+        try:
+            print("broken game:", game["match"]["match_id"])
+        except:pass
         traceback.print_exc()
 
 # @on("savedgame")
@@ -337,6 +342,12 @@ def parsegame(game,whoparsed):
 def main():
     # threading.Thread(target=parseplayers,daemon=True).start()
     # threading.Thread(target=matchrepairer,daemon=True).start()
+    with querywrapper() as query:
+        # now = time.time()
+        query.execute("SELECT parser,COUNT(*) FROM whoparsed GROUP BY parser")
+        set_parser_totals(dict(query.fetchall()))
+        
+        # print("YIPEEE",time.time()-now,output)
     CORS(app, resources={r"/*": {"origins": ["*.lexi.tf","lexi.tf","*"] or "*"}})
     serve(app, host="0.0.0.0", port=3441, threads=20, connection_limit=200) 
 lock = threading.Lock()

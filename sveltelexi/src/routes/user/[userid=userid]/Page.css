@@ -304,6 +304,25 @@
     /* text-justify:distribute-all-lines; */
 
 }
+
+.name:hover{
+    /* width:200px; */
+	transform: translate(0px,-2px);
+	transition-duration: 0.05s;
+	text-shadow: 0px 2px 2px gray;
+    /* overflow-wrap: anywhere; */
+    /* text-justify:distribute-all-lines; */
+
+}
+.name:active{
+    /* width:200px; */
+	transform: translate(0px,-0px);
+	transition-duration: 0.05s;
+	text-shadow: 0px 0px 2px #99FFD6;
+    /* overflow-wrap: anywhere; */
+    /* text-justify:distribute-all-lines; */
+
+}
 .scrollthingy{
 	position: relative;
 }
