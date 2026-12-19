@@ -3,8 +3,8 @@
 
 	import { page } from '$app/state';
 	import Profile from '$lib/morestuff/profile.svelte';
-	import '../Page.css';
-	import './Page.css';
+	// import '../Page.css';
+	// import './Page.css';
 	import Hoverprofile from '$lib/morestuff/hoverprofile.svelte';
 	import Miniprofile from '$lib/morestuff/miniprofile.svelte';
 	import type { PageProps } from './$types';

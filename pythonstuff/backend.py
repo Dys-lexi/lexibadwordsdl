@@ -4,6 +4,7 @@ import threading
 import time
 import traceback
 import random
+from flask_socketio import SocketIO, emit
 import functools
 from psycopg2 import sql
 from psycopg2.extras import Json
@@ -163,7 +164,11 @@ def statsc():
             print("doing",table)
     return counts
 app = Flask(__name__)
-
+socketio = SocketIO(
+    app,
+    cors_allowed_origins=["https://deadlock.lexi.tf", "https://lexi.tf", "http://192.168.1.39:5173"],
+    async_mode='threading',
+)
 def accountidormatchid(request):
     id = request.args.get("account_id") or  request.method == "POST" and request.get_json().get("account_id")
     column = "account_id"
@@ -329,7 +334,35 @@ def not_found(e):
 #     return Response(updates(), mimetype="application/x-ndjson")
 
 
+@socketio.on('getaccountmessages')
+def handle_account_messages(account_id, request_id):
+    # print(account_id)
+    # pass
+    with querywrapper() as query:
+        query.execute("SELECT table_name,column_name FROM information_schema.columns")
+        rows = functools.reduce(lambda a,b: {**a,b[0]:[*a.get(b[0],[]),b[1]]}, query.fetchall(),{})
+        for chatmsg in query.stream(f"SELECT {",".join(rows["chat"])} FROM {"chat"} WHERE {"account_id"} = %s",(account_id,)):
+            chatmsg = dict(zip(rows["chat"],chatmsg,strict=True))
+            emit("acountmsg",  (chatmsg, request_id))
+            socketio.sleep(0)
 
+    print('yipeee connected')
 
-CORS(app, resources={r"/*": {"origins": ["*.lexi.tf","lexi.tf"] or "*"}})
-serve(app, host="0.0.0.0", port=3440, threads=40, connection_limit=200)  # prod
+@socketio.on('connect')
+def handle_connect():
+    pass
+    print('Client connected')
+
+@socketio.on('disconnect')
+def handle_disconnect():
+    pass
+    print('Client disconnected')
+
+@socketio.on("*")
+def brokey(event, *args):
+    print(event, args)
+CORS(app, resources={r"/*": {"origins": ["*.lexi.tf","lexi.tf","http://192.168.1.39:5173"] or "*"}}) # hardcoding? IN MY BACKEND???
+# serve(app, host="0.0.0.0", port=3440, threads=40, connection_limit=200)  # prod
+
+if __name__ == "__main__":
+    socketio.run(app, host="0.0.0.0", port=3440, debug=False, allow_unsafe_werkzeug=True)

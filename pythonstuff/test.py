@@ -20,10 +20,10 @@ with querywrapper() as query:
     # query.execute("DELETE FROM chat WHERE match_id = %s",(155038191,))
     # query.execute("DELETE FROM chat WHERE match_id = %s",(155043232,))
     # query.execute("DELETE FROM chat WHERE match_id = %s",(155047478,))
-    query.execute("SELECT match_id FROM match WHERE retrycount = 10 LIMIT 10;")
-    output = query.fetchall()
-    print("e",len(output))
-    print(output[:5])
+    # query.execute("SELECT match_id FROM match WHERE retrycount = 10 LIMIT 10;")
+    # output = query.fetchall()
+    # print("e",len(output))
+    # print(output[:5])
     # print("meow\n","\n".join(list(map(str,query.fetchall()))))
     # query.commit()
     # for row in query.fetchall():
@@ -31,3 +31,7 @@ with querywrapper() as query:
     # query.execute("SELECT * FROM events WHERE victim_dropped_souls IS NOT NULL LIMIT 10")
     # query.execute("SELECT COUNT(*) FROM match")
     # print(query.fetchall())
+    with querywrapper() as query:
+        x = query.stream("SELECT text FROM chat WHERE account_id = %s", (1129969761,))
+        for match_id, in x:
+            print(match_id)

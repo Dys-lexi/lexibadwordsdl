@@ -174,7 +174,7 @@ def broken():
         progress.update(tasks["salted"], advance=  0,moreinfo = f"[blue]{tabledata["democorrect"]} [yellow]{tabledata["demoretry"]} [red]{tabledata["demobad"]} [gray]{tabledata["valveproblem"]}" )
 
 parser_totals = {}
-
+@on("whoparsed")
 def set_parser_totals(totals):
     with lock:
         parser_totals.update(totals)

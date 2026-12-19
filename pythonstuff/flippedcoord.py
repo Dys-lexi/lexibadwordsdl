@@ -9,7 +9,7 @@ from psycopg2.extras import Json
 import itertools
 from initsql import *
 # print("meow")
-from richlexi import callback, on, set_parser_totals
+from richlexi import callback, on
 # print("mew")
 from flask_cors import CORS
 from flask import Flask, jsonify, request, send_from_directory, send_file, Response
@@ -308,7 +308,13 @@ def parsegame(game,whoparsed):
                 # print(list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],data.items()))))
                 data = game["match"]["players"]
                 # columns = list(filter(lambda x: x in rows["players"],data[0]))
-                query.execute_values(f"INSERT INTO {"players"} ({",".join(rows["players"])}) VALUES %s  ON CONFLICT (account_id) DO UPDATE SET personaname = EXCLUDED.personaname",list(map(lambda x: list(map(lambda y: x.get(y) ,rows["players"])),data)))
+                query.execute_values(
+                    f"""INSERT INTO players ({", ".join(rows["players"])}) VALUES %s
+                        ON CONFLICT (account_id) DO UPDATE
+                        SET personaname = EXCLUDED.personaname
+                        WHERE players.personaname IS DISTINCT FROM EXCLUDED.personaname""",
+                    [[player.get(column) for column in rows["players"]] for player in data],
+                )
                 # query.execute(f"INSERT INTO {"players"} ({",".join(list(filter(lambda x: x in rows["players"],data)))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["players"],data))))}) ON CONFLICT (account_id) DO UPDATE SET {",".join(list(map(lambda x: f"{x} = %s",list(filter(lambda x: x in rows["players"],data)))))}",(*list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],data.items()))),*list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],data.items())))))
                 # print(f"INSERT INTO playermatches ({",".join(list(filter(lambda x: x in rows["playermatches"],{**{**data,"match_id":game["match"]["match_id"]},"match_id":game["match"]["match_id"]})))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]}))))}) ON CONFLICT DO NOTHING")
                 data = list(map(lambda x: {**game["match"],**x},game["match"]["players"]))
@@ -318,7 +324,15 @@ def parsegame(game,whoparsed):
                 # query.execute("INSERT INTO aliases (account_id, personaname, first_match_id, last_match_id) VALUES (%s, %s, %s, %s) ON CONFLICT (account_id, personaname) DO UPDATE SET first_match_id = LEAST(aliases.first_match_id, EXCLUDED.first_match_id), last_match_id = GREATEST(aliases.last_match_id, EXCLUDED.last_match_id)", (data["account_id"], data["personaname"], game["match"]["match_id"], game["match"]["match_id"]))
                 data = list(map(lambda x: {"account_id": x["account_id"], "personaname": x["personaname"], "first_match_id": game["match"]["match_id"], "last_match_id": game["match"]["match_id"]}, game["match"]["players"]))
                 # columns = list(filter(lambda x: x in rows["aliases"], data[0]))
-                query.execute_values(f"INSERT INTO aliases ({', '.join(rows["aliases"])}) VALUES %s ON CONFLICT (account_id, personaname) DO UPDATE SET first_match_id = LEAST(aliases.first_match_id, EXCLUDED.first_match_id), last_match_id = GREATEST(aliases.last_match_id, EXCLUDED.last_match_id)", list(map(lambda x: list(map(lambda y: x.get(y), rows["aliases"])), data)))
+                query.execute_values(
+                    f"""INSERT INTO aliases ({", ".join(rows["aliases"])}) VALUES %s
+                        ON CONFLICT (account_id, personaname) DO UPDATE
+                        SET first_match_id = LEAST(aliases.first_match_id, EXCLUDED.first_match_id),
+                            last_match_id = GREATEST(aliases.last_match_id, EXCLUDED.last_match_id)
+                        WHERE aliases.first_match_id IS DISTINCT FROM LEAST(aliases.first_match_id, EXCLUDED.first_match_id)
+                           OR aliases.last_match_id IS DISTINCT FROM GREATEST(aliases.last_match_id, EXCLUDED.last_match_id)""",
+                    [[alias.get(column) for column in rows["aliases"]] for alias in data],
+                )
             # print(f"players {time.time()-now:.3f}")
             # now=time.time()
             query.execute("INSERT INTO whoparsed (parser,match_id) VALUES (%s,%s) ON CONFLICT (match_id) DO UPDATE SET parser = %s",(whoparsed,game["match"]["match_id"],whoparsed))
@@ -345,7 +359,7 @@ def main():
     with querywrapper() as query:
         # now = time.time()
         query.execute("SELECT parser,COUNT(*) FROM whoparsed GROUP BY parser")
-        set_parser_totals(dict(query.fetchall()))
+        callback("whoparsed",dict(query.fetchall()))
         
         # print("YIPEEE",time.time()-now,output)
     CORS(app, resources={r"/*": {"origins": ["*.lexi.tf","lexi.tf","*"] or "*"}})
@@ -399,6 +413,8 @@ def geturls():
     if lock.acquire(timeout=30):
         try:
             demos = list(itertools.islice(games,min(requested,50)))
+        except:
+            traceback.print_exc()
         finally:
             lock.release()
     else:

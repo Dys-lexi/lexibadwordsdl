@@ -1,16 +1,20 @@
 import { createStore } from "zustand/vanilla";
 
 import { io, Socket } from "socket.io-client";
-
+import type { chatmessage, matchdata } from '$lib/morestuff/types';
+import { message } from "valibot";
 type wsstore = {
   socket: Socket | null;
   isConnected: boolean;
   count: number;
   mostrecentcount: number;
   matches: match[];
+  messages: chatmessage[]
+  chatRequestId: number;
   connect: () => void;
   disconnect: () => void;
   sendsearch: (query: string) => void;
+  getchatmessagesforaccount: (query: number) => void;
 };
 
 type match = {
@@ -27,6 +31,8 @@ export const usewsstore = createStore<wsstore>()((set, get) => ({
   isConnecting: false,
   count: 0,
   matches: [],
+  messages: [],
+  chatRequestId: 0,
   connect: () => {
     const SOCKETIOURL =
       (import.meta.env.VITE_API_URL && `${window.location.origin}`) ||
@@ -34,7 +40,7 @@ export const usewsstore = createStore<wsstore>()((set, get) => ({
     const SOCKETIOURLpath =
       (import.meta.env.VITE_API_URL && `/api/socket.io/`) || "/socket.io/";
 
-    if (get().socket?.connected ) return;
+    if (get().socket?.active) return;
 
 
     console.log("ws urL", SOCKETIOURL);
@@ -64,23 +70,13 @@ export const usewsstore = createStore<wsstore>()((set, get) => ({
     newSocket.io.on("reconnect", (attempt) => {
       console.log("RECONNECTED after", attempt, "attempts");
     });
-
+    newSocket.on("acountmsg", (data: chatmessage, requestId: number) => {
+      if (requestId === get().chatRequestId) {
+        set({ messages: [...get().messages, data] });
+      }
+    });
     newSocket.on("m", async (data) => {
-      // const todothings = data.filter((id: match) => !(id.id in get().avatarstore))
-      // if (todothings.length) {
-      //   try {
-      //     const response = await fetch(
-      //       `https://steamcommunity.com/actions/ajaxresolveusers?steamids=${todothings.map((id: match) => id.id.toString()).join(",")}`,
-      //     );
-      //     if (response && response.status == 200) {
-      //       const tempavatatarstore = { ...get().avatarstore };
-      //       (await response.json()).forEach((thing: any, index: number) => {
-      //         tempavatatarstore[todothings[index].id] = thing.avatarUrl;
-      //       });
-      //       set({ avatarstore: tempavatatarstore });
-      //     }
-      //   } catch { }
-      // }
+
       if (get().mostrecentcount < data[0]) {
         set({ matches: data[1], mostrecentcount: data[0]});
       }
@@ -93,7 +89,11 @@ export const usewsstore = createStore<wsstore>()((set, get) => ({
     get().socket?.disconnect();
     set({ socket: null, isConnected: false });
   },
-
+  getchatmessagesforaccount: (accountId: number) => {
+    const requestId = get().chatRequestId + 1;
+    set({ chatRequestId: requestId, messages: [] });
+    get().socket?.emit("getaccountmessages", accountId, requestId);
+  },
   sendsearch: (query: string) => {
     set({ count: get().count + 1 });
     if (query.startsWith("https://steamcommunity.com/") && false) {

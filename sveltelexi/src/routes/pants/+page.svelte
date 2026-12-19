@@ -12,7 +12,7 @@
 		expand:false
 	});
 	let skellyresults = $state({ personresults: skeltemp, statuscode: skelcodetemp, loading: true });
-	import './Page.css';
+	// import './Page.css';
 	import { getsteamurl } from '$lib/morestuff/getstemurl';
 	let { data } = $props();
 	let output = $derived(data.profile);

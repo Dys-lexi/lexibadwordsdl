@@ -161,7 +161,7 @@ services:
   backend:
     build:
       context: ./pythonstuff
-      dockerfile: ./dockerfile
+      dockerfile: otherdockerfile
     depends_on:
         postgres:
           condition: service_started

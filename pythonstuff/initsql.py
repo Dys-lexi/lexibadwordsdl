@@ -8,6 +8,8 @@ import inspect
 import random
 import threading
 from datetime import datetime
+from uuid import uuid4
+from weakref import WeakSet
 import time
 try:
     pgpool = pool.ThreadedConnectionPool(5, 300, dsn="postgresql://pguserm:hiddenpassword@postgres:3452/realdb")
@@ -154,12 +156,34 @@ class querywrapper:
         self.pool = pgpool
         self.conn = pgpool.getconn()
         self.c = self.conn.cursor()
+        self._streams = WeakSet()
 
     def __enter__(self):
         return self
 
     def execute(self, *query):
         self.c.execute(*query)
+
+    def stream(self, sql, params=None, *, batch_size=1):
+        """Iterate over SELECT results within this wrapper's transaction."""
+        if self.c.closed:
+            raise RuntimeError("querywrapper is closed")
+        if not isinstance(batch_size, int) or batch_size < 1:
+            raise ValueError("batch_size must be a positive integer")
+        rows = self._stream_rows(sql, params, batch_size)
+        self._streams.add(rows)
+        return rows
+
+    def _stream_rows(self, sql, params, batch_size):
+        with self.conn.cursor(name=f"stream_{uuid4().hex}") as cursor:
+            cursor.itersize = batch_size
+            cursor.execute(sql, params)
+            yield from cursor
+
+    def _close_streams(self):
+        for rows in list(self._streams):
+            rows.close()
+        self._streams.clear()
 
     def fetchall(self):
         return self.c.fetchall()
@@ -171,26 +195,29 @@ class querywrapper:
         return self.c.fetchone()
 
     def commit(self):
+        self._close_streams()
         self.conn.commit()
 
     def rollback(self):
+        self._close_streams()
         self.conn.rollback()
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        if exc_type:
-            self.conn.rollback()
-        # else:
-        #     self.conn.commit()
-        self.cleanup()
+        try:
+            if exc_type:
+                self.rollback()
+        finally:
+            self.cleanup()
         return False  # important: don't suppress exceptions
 
     def cleanup(self):
         try:
+            self._close_streams()
             self.c.close()
-            self.pool.putconn(self.conn)
         except Exception as e:
             print("error when closing conn", e)
-
+        finally:
+            self.pool.putconn(self.conn)
 
 
 with querywrapper() as query:

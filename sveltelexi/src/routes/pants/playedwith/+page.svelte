@@ -2,8 +2,8 @@
 	import { page } from '$app/state';
 	import Profile from '$lib/morestuff/profile.svelte';
 	import Playedwith from '$lib/morestuff/playedwith.svelte';
-	import '../Page.css';
-	import './Page.css';
+	// import '../Page.css';
+	// import './Page.css';
 
 	let { data } = $props();
 	let { personresults, statuscode } = $derived(await data.profile);
