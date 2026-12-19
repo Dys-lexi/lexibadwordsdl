@@ -7,9 +7,15 @@
 	import { Logo,deadLogo } from "$lib/morestuff/const.svelte";
 	let { children ,data} = $props();
 	let { temp,randomnumber } = $derived(data);
+    import { usewsstore } from '$lib/morestuff/websocketsearch';
     onMount(() => {
         document.cookie = 'client=true; Path=/; SameSite=Strict;maxAge=604800';
+        const { connect, disconnect } = usewsstore.getState();
+    connect();
+    return disconnect;
   })
+
+
 </script>
   
 <style>

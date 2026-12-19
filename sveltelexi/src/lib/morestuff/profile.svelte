@@ -82,6 +82,7 @@
 					{@const player = data[0]}
 					{#if player.profileurl}
 						<a class="nonowordcurrentusername underlineme" href={player.profileurl}
+						target="_blank"
 							>{player.personaname}</a
 						>
 					{:else}

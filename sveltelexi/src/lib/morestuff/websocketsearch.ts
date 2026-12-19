@@ -14,7 +14,7 @@ type wsstore = {
   connect: () => void;
   disconnect: () => void;
   sendsearch: (query: string) => void;
-  getchatmessagesforaccount: (query: number) => void;
+  getchatmessagesforaccount: (query: number,ismatchid:boolean) => void;
 };
 
 type match = {
@@ -89,10 +89,10 @@ export const usewsstore = createStore<wsstore>()((set, get) => ({
     get().socket?.disconnect();
     set({ socket: null, isConnected: false });
   },
-  getchatmessagesforaccount: (accountId: number) => {
+  getchatmessagesforaccount: (accountId: number,ismatchid:boolean) => {
     const requestId = get().chatRequestId + 1;
     set({ chatRequestId: requestId, messages: [] });
-    get().socket?.emit("getaccountmessages", accountId, requestId);
+    get().socket?.emit("getaccountmessages", accountId, ismatchid,requestId);
   },
   sendsearch: (query: string) => {
     set({ count: get().count + 1 });
