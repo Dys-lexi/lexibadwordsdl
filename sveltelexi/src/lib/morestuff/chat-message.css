@@ -53,6 +53,7 @@
   border-radius: 3px;
   background: url("../images/chat_texture_png.png") center / cover,
     linear-gradient(var(--paper-top), var(--paper-bottom));
+    /* background:white; */
   background-blend-mode: multiply;
   box-shadow: 3px 3px #0c0c0c;
   animation: deadlock-chat-groove 4s steps(2, end) infinite;

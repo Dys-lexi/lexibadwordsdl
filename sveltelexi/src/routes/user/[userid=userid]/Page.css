@@ -91,6 +91,8 @@
 	user-select: none;
 	 pointer-events: none;
 }
+
+
 .chatrenderer{
 	display: grid;
 	grid-auto-flow: row dense;
@@ -103,12 +105,29 @@
 	  /* width: fit-content; */
   max-width: 100%;
 }
+.hideit {
+  position: absolute;
+  inset-inline: 0; /* Same available width as the visible grid */
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.autohider {
+  content-visibility: auto;
+}
+
+
 .chatrenderer > .deadlock-chat {
   height:100%;
   width:100%;
   max-width:none;
   transform:translate(0px,0px)
 }
+/* .chatrenderer > .deadlockbigchat {
+  content-visibility: auto;
+} */
+
 .heroImg {
 	height: 100%;
 	width: 95px;
@@ -145,7 +164,7 @@
 	width: 100%;
 	height: 6px;
 	min-height: 6px;
-	background-color: linear-gradient(to bottom, #000000, #606060);
+	/* background-color: linear-gradient(to bottom, #000000, #606060); */
 }
 .win .teamStripe {
 	background-color: rgb(82, 172, 82);

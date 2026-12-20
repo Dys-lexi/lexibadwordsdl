@@ -4,13 +4,17 @@
 	// import './Pageold.css';
 	import '$lib/morestuff/chat-message.css';
 	import '../Page.css';
+	import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
+	import Mosaic from '$lib/morestuff/moasicmessage.svelte';
 	import Profile from '$lib/morestuff/profile.svelte';
 	import { usewsstore } from '$lib/morestuff/websocketsearch';
 	import { ChatMessage } from '$lib/morestuff/const.svelte';
+	import type { chatmessage, matchdata } from '$lib/morestuff/types';
 	// import Matchbanner from '$lib/morestuff/matchbanner.svelte';
 	// import Iwanttorenderchatmessages from '$lib/morestuff/iwanttorenderchatmessages.svelte';
 	// import { getmatchids } from '$lib/remote/data.remote';
 	import { page } from '$app/state';
+	let resetpls = $state(9999990);
 	// import type { matchdata, Playerdeadlock } from '$lib/morestuff/types';
 	// import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
 	import { createSubscriber } from 'svelte/reactivity';
@@ -27,31 +31,133 @@
 	});
 
 	const trackStore = createSubscriber((update) => usewsstore.subscribe(update));
-
+	let shouldshow: number = $state(0);
 	let messages = $derived.by(() => {
 		trackStore();
+
 		return usewsstore.getState().messages;
 	});
+	let previousLength: number | undefined;
+
+	$effect(() => {
+		const length = messages.length;
+
+		if (previousLength !== undefined && length !== previousLength) {
+			resetpls++;
+		}
+
+		previousLength = length;
+	});
+
 	let account_id = $derived(parseInt((page.params.userid ??= '')));
-	function getRandomInt(max:number) {
-  return Math.floor(Math.random() * max);
-}
+	let gridWidth = $state(0);
+	// .chatrenderer fits at least two columns, then adds a 50px track and 4px gap per column.
+	const totalcolumns = $derived(Math.max(2, Math.floor((gridWidth + 4) / 54)));
+
+
+	async function loadmore(stateChanger: StateChanger) {
+		// console.log("tried to load more",resetpls)
+
+		if (shouldshow >= messages.length) {
+			// console.log("here")
+			stateChanger.complete();
+			return;
+		}
+		shouldshow += 10;
+		// const gen = reloadKey;
+		// const justloaded: {statuscode:number,videos:Array<Video>} =
+		// 	await morevideos({ mostrecentindex: videos.at(-1)?.id ?? -1, filters: activeFilters })
+		// if (gen !== reloadKey) return; // filters changed mid-flight; drop stale page
+		// if (justloaded.statuscode == 200){
+		// 	if (justloaded.videos.length == 0){
+
+		// 	return
+		// }
+		// extra = [...extra,...justloaded.videos]
+		stateChanger.loaded();
+		// return
+	}
+	// const sizes = new WeakMap<chatmessage, MosaicSize>();
+	const visibleMessages = $derived(messages.slice(0, shouldshow));
+	const batchSize = 100;
+	const multireadnerthingysize = 500
+	const cutoff = $derived(visibleMessages.length - (visibleMessages.length % batchSize));
 </script>
 
 <Profile {account_id} />
-<div class="chatrenderer">
-	{#each messages as message, i}
-		<!-- {JSON.stringify(message)} -->
-		<!-- <div style="width:100%;height:100%"> -->
-		{@const sizeneeded=Math.floor(message.text.length/15)-1}
-		{@const ratio = getRandomInt(2)}
-		<span class="deadlock-chat deadlockbigchat" style={` grid-column:span ${ratio+1+sizeneeded};grid-row:span ${2-ratio+Math.min(sizeneeded,0)}; transform: translate(${getRandomInt(2)*0+1-1}px,${getRandomInt(2)*0+1-1}px)`} class:allchat={message.all_chat}>{message.text}
+{#snippet renderer(batch: chatmessage[])}
+	<div class="chatrenderer autohider">
+		{#each batch as message (message)}
+			<Mosaic
+				{message}
+				// rowheight={sizes.get(message)}
+			/>
+		{/each}
+	</div>
+{/snippet}
+{#snippet renderer2(batch: chatmessage[])}
+	<div class="chatrenderer">
+		{#each batch as message,i}
+			{@const sizeneeded = message.text.length < 50 ? Math.max(1, Math.ceil(message.text.length / 15)) : Math.max(1, Math.ceil(message.text.length / 20))}
+			{@const fakecolumns = Math.max(1, Math.round(Math.sqrt(sizeneeded *  2 ** (Math.random() * 2 - 1))))}
+			{@const rows = i > multireadnerthingysize - 20? 1 : Math.min(2,Math.ceil(sizeneeded / Math.min(fakecolumns, totalcolumns)))}
+			{@const columns = Math.ceil(sizeneeded / rows)}
+			<span
+				class="deadlock-chat deadlockbigchat autohider"
+				style:grid-column={`span ${columns}`}
+				style:grid-row={`span ${rows}`}
+				class:allchat={message.all_chat}
+				>{message.text}
 
 				{#if message.isbad}
-			<img class="corrupted" src="https://assets-bucket.deadlock-api.com/assets-api-res/images/shop/corrupted_items/item_frame_corrupted.png" alt=""/>
-		{/if}
-		</span>
+					<img
+						class="corrupted"
+						src="https://assets-bucket.deadlock-api.com/assets-api-res/images/shop/corrupted_items/item_frame_corrupted.png"
+						alt=""
+					/>
+				{/if}
+			</span>
+		{/each}
+	</div>
+{/snippet}
 
-		<!-- </div> -->
+<div bind:clientWidth={gridWidth} style="display:flex;flex-direction: column;gap:4px">
+	<!-- {#if cutoff > 0} -->
+	{#each Array.from({ length: Math.ceil(Math.max(messages.length) / multireadnerthingysize) }) as _, group}
+		{@const start = group * multireadnerthingysize}
+
+		{@render renderer2(messages.slice(start, start + multireadnerthingysize))}
 	{/each}
 </div>
+<!-- {/if} -->
+<!-- {#if cutoff < visibleMessages.length}
+	{@render renderer(visibleMessages.slice(cutoff))}
+{/if} -->
+<!-- <div class="chatrenderer"> -->
+<!-- 
+
+  -->
+
+<!-- <div class="chatrenderer autohider">
+    {#each messages.slice(0, shouldshow) as message}
+      <Mosaic {message} />
+   
+  </div> -->
+
+<!-- 
+<InfiniteLoading
+	on:infinite={(event) => loadmore(event.detail)}
+	distance={300}
+	identifier={resetpls}
+>
+	<svelte:fragment slot="spinner">
+		<span role="status">Loading messages</span>
+	</svelte:fragment>
+</InfiniteLoading> -->
+<!-- {/each}
+</div> -->
+<!-- </div> -->
+
+<!-- {#snippet message(message:chatmessage)}
+	
+{/snippet} -->

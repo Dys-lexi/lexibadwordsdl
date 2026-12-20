@@ -1,4 +1,4 @@
-<script lang="ts">
+<!-- <script lang="ts">
 	import './profile.css';
 	import type { BadWordsResponse, Userdetails, Badmessage } from '$lib/morestuff/types';
 	import Hover from '$lib/morestuff/followingmouse.svelte';
@@ -48,7 +48,7 @@
 
 <div class = "outlinethingy">
 {#if errorcode == null}
-	<!-- {personresults.badwords} -->
+
 	<div class={loading ? "skellyTheskeleton contents"  : "contents"}>
 	
 		{@render timelinesnippet(badwordstuff.slice(0,personresults.badwords || 999), personresults)}
@@ -76,7 +76,7 @@ failed to load bad messages {errorcode}
 )}
 	<div class="nonowordsholder">
 		{#if badwords.length}
-			<!-- {console.log( personresults.badwords,"PANTS")} -->
+
 			{#each badwords as badword, index (index)}
 				{#if renderhover[index]  && newest == index && badword.index != null}
 					<Hover>
@@ -115,7 +115,7 @@ failed to load bad messages {errorcode}
 				>
 					{#if !smol}
 						<a
-						// style = "z-index: 11"
+
 							class="nonowordtimestamp loglink"
 							target="_blank"
 							href={`https://logs.tf/${badword.matchid}`}
@@ -130,10 +130,7 @@ failed to load bad messages {errorcode}
 						</div>
 					{/if}
 					{#if badword.classes?.length}
-						<!-- {@const biggestclassplaytime = Math.max(
-                                1,
-                                ...badword.classes.map((classinfo) => classinfo.time)
-                            )} -->
+
 						{@const biggestclassplaytime = badword.classes.reduce(
 							(total, classinfo) => total + classinfo.time,
 							0
@@ -163,20 +160,11 @@ failed to load bad messages {errorcode}
 					<div class="nonowordmessage">
 						{badword.message}
 					</div>
-					<!-- <div
-						role="presentation"
-						class="hoverplease"
-						onmouseenter={() => updaterenderhover(index, true)}
-						onmouseleave={() =>
-							leaveTimer = setTimeout(() => {
-								updaterenderhover(index, false);
-							}, 100)}
-							
-					></div> -->
+
 				</div>
 			{/each}
 		{:else if rendermore}
 			<h2 class="nonowordtimestamp">No bad words found for {personresults.currentusername} :)</h2>
 		{/if}
 	</div>
-{/snippet}
+{/snippet} -->
