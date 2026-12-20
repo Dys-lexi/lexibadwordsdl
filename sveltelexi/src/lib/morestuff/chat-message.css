@@ -23,6 +23,7 @@
 }
 .littleiconthingyitsocool{
   /* position:relative; */
+  width:fit-content;
   display:flex;
   align-items: center;
 }

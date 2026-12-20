@@ -338,19 +338,21 @@ def not_found(e):
 def handle_account_messages(account_id, ismatchid,request_id):
     # print(account_id)
     # pass
-    print("meow",account_id,ismatchid)
+    # time.sleep(5)
+    # print("meow",account_id,ismatchid)
     if not account_id:
         return
+    print("getting messages for",account_id,ismatchid)
     with querywrapper() as query:
         query.execute("SELECT table_name,column_name FROM information_schema.columns")
         rows = functools.reduce(lambda a,b: {**a,b[0]:[*a.get(b[0],[]),b[1]]}, query.fetchall(),{})
         for chatmsg in query.stream(f"SELECT {",".join(rows["chat"])} FROM {"chat"} WHERE {ismatchid and "match_id" or "account_id"} = %s",(account_id,)):
             chatmsg = dict(zip(rows["chat"],chatmsg,strict=True))
-            print("yipee",chatmsg)
+            # print("yipee",chatmsg)
             emit("acountmsg",  (chatmsg, request_id))
             socketio.sleep(0)
 
-    print('yipeee connected')
+    # print('yipeee connected')
 
 @socketio.on('connect')
 def handle_connect():

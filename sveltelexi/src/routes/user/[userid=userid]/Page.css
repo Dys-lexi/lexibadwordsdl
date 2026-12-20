@@ -25,7 +25,11 @@
 }
 
 /* Prettified by Source 2 Viewer 21.1.0.0 - https://valveresourceformat.github.io */
-
+.chatstatholder{
+	font-family: var(--sans);
+	display: flex;
+	margin:5px;
+}
 .CitadelMatchHistoryBlockLarge {
 	/* width: 100%; */
 	contain-intrinsic-size: auto 120px;
@@ -153,6 +157,10 @@
 .CitadelMatchHistoryBlockLarge .match-result {
 	margin-inline-end: 6px;
 	color: var(--result-color);
+	display: flex;
+	position: relative;
+	align-items: center;
+	height:19px;
 }
 
 .CitadelMatchHistoryBlockLarge .match-time {
@@ -173,6 +181,34 @@
 	gap: 2px;
 }
 
+.prettydropshadowblue{
+
+  filter:
+    drop-shadow(1px 0 0 #4365A8)
+    drop-shadow(-1px 0 0 #4365A8)
+    drop-shadow(0 1px 0 #4365A8)
+    drop-shadow(0 -1px 0 #4365A8);
+
+}
+
+.teamcomp{
+	margin:5px;
+	display: grid;
+	grid-auto-flow: column dense;
+	/* grid-auto-columns: fit-content(auto); */
+	column-gap: 5px;
+	row-gap: 10px;
+	zoom:0.7
+}
+
+.prettydropshadowarch{
+  filter:
+    drop-shadow(1px 0 0 #CB810C)
+    drop-shadow(-1px 0 0 #CB810C)
+    drop-shadow(0 1px 0 #CB810C)
+    drop-shadow(0 -1px 0 #CB810C);
+
+}
 .match-stat {
 	display: relative;
 	/* place-items: center; */

@@ -191,27 +191,27 @@ body.page-transition #page-content {
   }
 }
 /* Chrome, Edge, and Safari */
-.chatmessageholder::-webkit-scrollbar {
+.fucking_css_fucking_grids::-webkit-scrollbar {
   max-width: 2px;
   /* width: 2px; */
 }
 
-.chatmessageholder::-webkit-scrollbar-track {
+.fucking_css_fucking_grids::-webkit-scrollbar-track {
   background: rgb(22, 22, 22);
 }
 
-.chatmessageholder::-webkit-scrollbar-thumb {
+.fucking_css_fucking_grids::-webkit-scrollbar-thumb {
   background: #666;
   border-radius: 5px;
 }
 
-.chatmessageholder::-webkit-scrollbar-thumb:hover {
+.fucking_css_fucking_grids::-webkit-scrollbar-thumb:hover {
   background: #888;
 }
 
 
 @supports not selector(::-webkit-scrollbar) {
-  .chatmessageholder {
+  .fucking_css_fucking_grids {
     scrollbar-width: thin;
     scrollbar-color: #666 rgb(22, 22, 22); 
   }

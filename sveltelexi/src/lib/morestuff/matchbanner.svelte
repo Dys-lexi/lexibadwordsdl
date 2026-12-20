@@ -1,15 +1,24 @@
 <script lang="ts">
 	import { pullinfo } from '$lib/remote/data.remote';
 	import { onMount } from 'svelte';
-	import { team2, team3, defaultmatch } from './const.svelte';
+	import { team2, team3, defaultmatch, archorhidden } from './const.svelte';
 	import type { matchdata } from './types';
 	// import {defaultmatch} from "./const.svelte"
 	// import { untrack } from 'svelte';
-	let { match_id, account_id, onclick,selected }: {
+	import Hover from '$lib/morestuff/followingmouse.svelte';
+	let {
+		match_id,
+		account_id,
+		onclick,
+		selected
+	}: {
 		match_id: number;
 		account_id: number;
-		onclick?: (event: MouseEvent & { currentTarget: HTMLButtonElement }, match: matchdata | null) => void;
-		selected:boolean
+		onclick?: (
+			event: MouseEvent & { currentTarget: HTMLButtonElement },
+			match: matchdata | null
+		) => void;
+		selected: boolean;
 	} = $props();
 	// let match = $state<matchdata | null>(defaultmatch);
 	const request = $derived.by(() => {
@@ -28,9 +37,13 @@
 			if (response.status !== 200) return null;
 			return response.data as matchdata;
 		} else {
-			return {...defaultmatch,players:{...defaultmatch.players,account_id:defaultmatch.players["0"]}};
+			return {
+				...defaultmatch,
+				players: { ...defaultmatch.players, account_id: defaultmatch.players['0'] }
+			};
 		}
 	});
+	let renderhover = $state<boolean>(false);
 	// const wqdwqdwq = untrack(() => account_id);
 
 	// console.log("yipee")
@@ -57,6 +70,8 @@
 			{ kills: null, deaths: null, assists: null }
 		);
 	});
+	let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+
 	const result = $derived(
 		player?.team == null || player.team === 5
 			? undefined
@@ -72,27 +87,41 @@
 	const date = $derived(match?.unix ? new Date(match.unix * 1000) : undefined);
 </script>
 
-<button
+{#if renderhover}
+	<Hover>{@render teamcomp(match ?? defaultmatch, player?.team ?? 2 ,account_id)}</Hover>
+{/if}
 
+<button
+	// role="presentation"
+	onmouseenter={() => {
+		if (leaveTimer) clearTimeout(leaveTimer);
+		renderhover = true;
+		console.log('yipeee');
+	}}
+	onmouseleave={() => {
+		leaveTimer = setTimeout(() => {
+			renderhover = false;
+		}, 10);
+	}}
 	onclick={(event) => onclick?.(event, match)}
-	class={`CitadelMatchHistoryBlockLarge ${match_id && match && match.unix ? "" : "skellyTheskeleton"}`}
+	class={`CitadelMatchHistoryBlockLarge ${match_id && match && match.unix ? '' : 'skellyTheskeleton'}`}
 	class:win={result === 'Win'}
 	class:loss={result === 'Loss'}
 >
-<!-- {index} -->
- <!-- {match_id} -->
-  <!-- {selected} -->
-	<div class="teamStripe" style={selected? "background-color:rgb(200,120,80)":""}></div>
+	<!-- {index} -->
+	<!-- {match_id} -->
+	<!-- {selected} -->
+	<div class="teamStripe" style={selected ? 'background-color:rgb(200,120,80)' : ''}></div>
 	<div style="max-height: 100%; position: relative">
 		<div class="shovestufftorightandleft">
 			<div class="match-details">
-				{#if  match}
+				{#if match}
 					<div class="match-status">
 						{#if result}<span
 								class="match-result"
 								style={`color: ${result === 'Win' ? 'rgb(97, 231, 97)' : result === 'Loss' ? 'rgb(200, 84, 84)' : 'pink'}`}
-								>{result}</span
-							>{/if}
+								>{@render archorhidden((player?.team ?? 2) - 1)}{result}
+							</span>{/if}
 						{mode ?? 'Unknown mode'}
 						<div class="match-stats">
 							{#each stats as { key, label, bestLabel }, index (key)}
@@ -122,7 +151,8 @@
 						</time>
 					{/if}
 				{:else}
-					<span class="match-status">{match_id === null ? 'Match unavailable' : 'Loading match…'}</span
+					<span class="match-status"
+						>{match_id === null ? 'Match unavailable' : 'Loading match…'}</span
 					>
 				{/if}
 			</div>
@@ -142,3 +172,19 @@
 		</div>
 	</div>
 </button>
+{#snippet teamcomp(match: matchdata,team:number,account_id:number)}
+{@const teams = [...new Set(Object.values(match.players).map(p => p.team))]}
+<div class="teamcomp">
+
+	{#each teams.toSorted((a, b) => a  === team ? -1 : 1) as i,x}
+		
+			{#each Object.entries(match.players).toSorted((a, b) => parseInt(a[0])  === account_id ? -1 : 1) as player, j}
+				{#if player[1].team === i}
+					 <dl-hero-minimap-icon hero-id={player[1].class_id ?? 2} no-hover-scale={true} class={player[1].team == 2 ?"prettydropshadowblue" : "prettydropshadowarch"} style={`grid-row:${x+1} / span 1`}> </dl-hero-minimap-icon>
+
+				{/if}
+			{/each}
+		
+	{/each}
+	</div>
+{/snippet}
