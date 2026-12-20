@@ -17,7 +17,7 @@
 	let {
 		match_id,
 		account_id,
-		matchthing
+		matchthing = defaultmatch
 	}: {
 		match_id: number;
 		account_id: number;
@@ -91,6 +91,9 @@
 				)
 			: 0
 	);
+	function numberWithCommas(x:number) {
+    return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
 	const colours = ['rgb(230, 84, 84)', 'gray', 'rgb(180,180,0)'];
 	// $effect(() => {console.log(chatmessages[0])})
 </script>
@@ -158,5 +161,6 @@
 		<span class="match-stat-value" style={`color: ${colours[0]}`}>{message.kills}</span> 
 		<span class="match-stat-value" style={`color: ${colours[1]}`}>{message.deaths}</span>
 		<span class="match-stat-value" style={`color: ${colours[2]}`}>{message.assists}</span>
+		<span class="match-stat-value" style={"color: rgb(153, 255, 214)"}>{message.souls.toLocaleString()}</span>
 </div>
 {/snippet}

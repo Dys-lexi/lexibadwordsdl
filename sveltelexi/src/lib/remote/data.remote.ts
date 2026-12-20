@@ -347,7 +347,7 @@ export const pullinfo = query(	v.object({
 	}), async (data) => {
 	// console.log("meow",data.querytable)
 	let status = 500;
-	let output = {}
+	let output = []
 	try {
 		const response = await fetch(`${API_URL}/${data.querytable}`, {
 			method: 'POST',body: JSON.stringify({[data.querycolumn]:data.queryparam}),
@@ -359,10 +359,10 @@ export const pullinfo = query(	v.object({
 			let stuff =  await response.json()
 			output = stuff
 		} else {
-			return { data: {},status}
+			return { data: [],status}
 		}
 	} catch {
-		return { data: {},status}
+		return { data: [],status}
 	}
 	// console.log("here")
 	return {data: output,status}

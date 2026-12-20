@@ -171,6 +171,7 @@ services:
       # - ./tempurature.py:/app/tempurature.py:ro
       - ./pythonstuff/backend.py:/app/test_api.py:ro
       - ./pythonstuff/initsql.py:/app/initsql.py:ro
+      - ./pythonstuff/chatfilters:/app/chatfilters:ro
       # - ./statscache.json:/app/statscache.json:rw
       # - ./slurcloud.py:/app/slurcloud.py:ro
       # - ./chatfilters:/app/chatfilters:ro

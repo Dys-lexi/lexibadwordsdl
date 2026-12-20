@@ -128,7 +128,8 @@ export type chatmessage = {
       match_id: number,
       souls: number,
       text: string,
-      tick: number
+      tick: number,
+      isbad: boolean
 }
 
 export type Stats = Record<string,number>

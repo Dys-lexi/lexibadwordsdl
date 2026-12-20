@@ -72,6 +72,43 @@
 	background-color: #222 !important;
 }
 
+.teamcomp{
+	margin:5px;
+	display: grid;
+	grid-auto-flow: column dense;
+	/* grid-auto-columns: fit-content(auto); */
+	column-gap: 5px;
+	row-gap: 10px;
+	zoom:0.7
+}
+.corrupted{
+	position: absolute;
+	top:0px;
+	left:0px;
+	height:100%;
+	width:100%;
+	filter:opacity(40%) saturate(150%);
+	user-select: none;
+	 pointer-events: none;
+}
+.chatrenderer{
+	display: grid;
+	grid-auto-flow: row dense;
+	/* flex-wrap: wrap; */
+		grid-template-columns: repeat(auto-fill, minmax(min(50px, calc(50% - 5px)), 1fr));
+		/* grid-te */
+		grid-auto-rows: 50px;
+	align-items: center;
+	gap:4px;
+	  /* width: fit-content; */
+  max-width: 100%;
+}
+.chatrenderer > .deadlock-chat {
+  height:100%;
+  width:100%;
+  max-width:none;
+  transform:translate(0px,0px)
+}
 .heroImg {
 	height: 100%;
 	width: 95px;
@@ -191,15 +228,6 @@
 
 }
 
-.teamcomp{
-	margin:5px;
-	display: grid;
-	grid-auto-flow: column dense;
-	/* grid-auto-columns: fit-content(auto); */
-	column-gap: 5px;
-	row-gap: 10px;
-	zoom:0.7
-}
 
 .prettydropshadowarch{
   filter:

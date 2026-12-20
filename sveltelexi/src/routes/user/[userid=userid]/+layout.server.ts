@@ -19,7 +19,7 @@ export const load: LayoutServerLoad = async ({ params, fetch, url, cookies }) =>
 	};
 	if (cookies.get('client')) {
 		console.log(decodeURIComponent(params.userid))
-		return { uid: decodeURIComponent(params.userid), profile: [], match_ids: getmatchids({ ...matchParams,limit:80 }), more_match_ids:getmatchids({ ...matchParams,offset:80,limit:0 }) , promise: true }
+		return { uid: decodeURIComponent(params.userid), profile:  pullinfo({queryparam: parseInt(decodeURIComponent(params.userid)),querycolumn:"account_id",querytable:"playerdetails"}), match_ids: getmatchids({ ...matchParams,limit:80 }), more_match_ids:getmatchids({ ...matchParams,offset:80,limit:0 }) , promise: true }
 		
 	}
 		return   {uid: decodeURIComponent(params.userid), profile: await pullinfo({queryparam: parseInt(decodeURIComponent(params.userid)),querycolumn:"account_id",querytable:"playerdetails"}), match_ids:  await getmatchids(matchParams),promise:false}

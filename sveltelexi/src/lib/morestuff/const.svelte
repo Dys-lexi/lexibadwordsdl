@@ -177,18 +177,20 @@
 	} as const;
 </script>
 
-{#snippet ChatMessage(message: string, allchat = false, classid: number)}
-	<div class = "littleiconthingyitsocool">
-  <!-- {#if classid} -->
+{#snippet ChatMessage(message: string, allchat = false, classid: number )}
+	
+  
+  <div class = "littleiconthingyitsocool">
   	  <dl-hero-minimap-icon hero-id={classid} no-hover-scale={true} class="deadlockchaticon" ></dl-hero-minimap-icon>
-  		<!-- {:else}
+  		 <!--  -->
+		   <span class="deadlock-chat" class:allchat>{message}</span>
+</div>
 
-      {/if} -->
-      <span class="deadlock-chat" class:allchat>{message}</span>
+     
 	
 
   
-	</div>
+	
 {/snippet}
 
 {#snippet Logo(randomnumber = Math.floor(Math.random() * 1000))}

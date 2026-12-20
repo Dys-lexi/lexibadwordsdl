@@ -175,3 +175,4 @@ dump
 *.zip
 *.txt
 *.db
+chatfilters/*

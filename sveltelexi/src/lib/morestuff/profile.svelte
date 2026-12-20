@@ -81,8 +81,8 @@
 				{#if Array.isArray(data) && v.is(Playerdeadlock, data[0])}
 					{@const player = data[0]}
 					{#if player.profileurl}
-						<a class="nonowordcurrentusername underlineme" href={player.profileurl}
-						target="_blank"
+						<a class="nonowordcurrentusername underlineme" href={`/user/${account_id}`}
+						// target="_blank"
 							>{player.personaname}</a
 						>
 					{:else}

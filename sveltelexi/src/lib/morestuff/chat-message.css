@@ -19,7 +19,15 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   animation: deadlock-chat-appear 300ms ease-out;
-  transform:translate(-10px,0px)
+  transform:translate(-10px,0px);
+  height:fit-content
+}
+.deadlockbigchat {
+  padding: 3px;
+  animation:none !important;
+}
+.deadlockbigchat::before{
+  animation: none !important;
 }
 .littleiconthingyitsocool{
   /* position:relative; */

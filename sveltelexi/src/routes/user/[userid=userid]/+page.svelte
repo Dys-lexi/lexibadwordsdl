@@ -23,7 +23,7 @@
 		actualmatches: [] as Record<number, number>,
 		loading: true,
 		status: 570,
-		data: [{}] as Playerdeadlock[]
+		data: [] as Playerdeadlock[]
 	});
 	let matchthing = $state<matchdata>();
 	let account_id = $derived(parseInt((page.params.userid ??= '')));
@@ -42,6 +42,31 @@
 	} else {
 		// console.log("sob here")
 		onMount(() => {
+				Promise.resolve(initial.profile)
+				.then((result) => {
+					skellyresults.data =result.data
+					// skellyresults.loading = false;
+					// console.log('yipee');
+				})
+				.catch(() => {
+					// Object.assign(skellyresults, { status: 500, loading: false });
+				})
+				.finally(() => {
+					// resetpls++;
+					// shouldshow = 0
+					// 	Promise.resolve(getmatchids({ account_id:parseInt(page.params.userid??= ""),offset:80,limit:0 }))
+					// 	.then((result) => {
+					// 	skellyresults.match_ids = [...skellyresults.match_ids,...result.match_ids]
+					// 	skellyresults.loading = false;					console.log('yipee');
+
+					// 	})
+					// 	.catch(() => {
+					// 		Object.assign(skellyresults, { status: 500, loading: false });
+					// })
+					// .finally(() => {
+					// 	resetpls++;
+					// 	});
+				});
 			Promise.resolve(initial.match_ids)
 				.then((result) => {
 					skellyresults.match_ids = [
@@ -135,7 +160,7 @@
 			}
 			rowoverride = rowsAbove.size + 1;
 			selected = index;
-			if (match != null) matchthing = match;
+			matchthing = match ?? undefined;
 			await tick();
 		}
 
@@ -177,6 +202,15 @@
 						alt=""
 					/> -->
 	</a>
+	<a class="externalwebsite loglink" href={skellyresults.data.length? skellyresults.data[0].profileurl : `/user/${account_id}` }
+		target="_blank"
+		>Steam
+		<!-- <img
+						src={`https://avatars.fastly.steamstatic.com/${personresults.avatar}_full.jpg`}
+						class="bigblurext"
+						alt=""
+					/> -->
+	</a>
 </div>
 <div class="matchholder" bind:this={matchGrid}>
 	{#each skellyresults.match_ids.slice(0, shouldshow) as match_id, i}
@@ -191,7 +225,7 @@
 				onclick={(event, match) => toggleMatch(event.currentTarget, i, match)}
 				selected={selected === i}
 			/>
-			{#if selected === i}
+			{#if selected === i && matchthing}
 				<div class="chatmessageholder">
 					<Iwanttorenderchatmessages {account_id} {match_id} {matchthing} />
 				</div>

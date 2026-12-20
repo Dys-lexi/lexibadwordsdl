@@ -15,10 +15,11 @@ from cachetools import cached, LRUCache, TTLCache
 from steamid_converter import Converter
 from flask import Flask, jsonify, request, send_from_directory, send_file, Response
 from waitress import serve
+import re
+pattern = getbadwords()
 print("hello world")
 nextlucky = {"running":False,"lucky":[]}
 lock = threading.Lock()
-
 @cached(cache=TTLCache(maxsize=1024, ttl=900))
 def toaccountid(steamid):
     try:
@@ -349,6 +350,7 @@ def handle_account_messages(account_id, ismatchid,request_id):
         for chatmsg in query.stream(f"SELECT {",".join(rows["chat"])} FROM {"chat"} WHERE {ismatchid and "match_id" or "account_id"} = %s",(account_id,)):
             chatmsg = dict(zip(rows["chat"],chatmsg,strict=True))
             # print("yipee",chatmsg)
+            chatmsg["isbad"] = bool(re.search(pattern, chatmsg["text"], re.IGNORECASE))
             emit("acountmsg",  (chatmsg, request_id))
             socketio.sleep(0)
 
