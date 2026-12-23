@@ -31,7 +31,7 @@
 	});
 
 	const trackStore = createSubscriber((update) => usewsstore.subscribe(update));
-	let shouldshow: number = $state(0);
+	let shouldshow: number = $state(999999990);
 	let messages = $derived.by(() => {
 		trackStore();
 
@@ -54,7 +54,6 @@
 	// .chatrenderer fits at least two columns, then adds a 50px track and 4px gap per column.
 	const totalcolumns = $derived(Math.max(2, Math.floor((gridWidth + 4) / 54)));
 
-
 	async function loadmore(stateChanger: StateChanger) {
 		// console.log("tried to load more",resetpls)
 
@@ -63,7 +62,7 @@
 			stateChanger.complete();
 			return;
 		}
-		shouldshow += 10;
+		shouldshow += 30;
 		// const gen = reloadKey;
 		// const justloaded: {statuscode:number,videos:Array<Video>} =
 		// 	await morevideos({ mostrecentindex: videos.at(-1)?.id ?? -1, filters: activeFilters })
@@ -78,10 +77,10 @@
 		// return
 	}
 	// const sizes = new WeakMap<chatmessage, MosaicSize>();
-	const visibleMessages = $derived(messages.slice(0, shouldshow));
+	// const visibleMessages = $derived(messages.slice(0, shouldshow));
 	const batchSize = 100;
-	const multireadnerthingysize = 500
-	const cutoff = $derived(visibleMessages.length - (visibleMessages.length % batchSize));
+	const multireadnerthingysize = 500;
+	// const cutoff = $derived(visibleMessages.length - (visibleMessages.length % batchSize));
 </script>
 
 <Profile {account_id} />
@@ -97,10 +96,19 @@
 {/snippet}
 {#snippet renderer2(batch: chatmessage[])}
 	<div class="chatrenderer">
-		{#each batch as message,i}
-			{@const sizeneeded = message.text.length < 50 ? Math.max(1, Math.ceil(message.text.length / 15)) : Math.max(1, Math.ceil(message.text.length / 20))}
-			{@const fakecolumns = Math.max(1, Math.round(Math.sqrt(sizeneeded *  2 ** (Math.random() * 2 - 1))))}
-			{@const rows = i > multireadnerthingysize - 20? 1 : Math.min(2,Math.ceil(sizeneeded / Math.min(fakecolumns, totalcolumns)))}
+		{#each batch as message, i}
+			{@const sizeneeded =
+				message.text.length < 40
+					? Math.max(1, Math.ceil(message.text.length / 9))
+					: Math.max(1, Math.ceil(message.text.length / 13))}
+			{@const fakecolumns = Math.max(
+				1,
+				Math.round(Math.sqrt(sizeneeded * 2 ** (Math.random() * 2 - 1)))
+			)}
+			{@const rows =
+				i > multireadnerthingysize - 20
+					? 1
+					: Math.min(20, Math.ceil(sizeneeded / Math.min(fakecolumns, totalcolumns)))}
 			{@const columns = Math.ceil(sizeneeded / rows)}
 			<span
 				class="deadlock-chat deadlockbigchat autohider"
@@ -121,12 +129,12 @@
 	</div>
 {/snippet}
 
-<div bind:clientWidth={gridWidth} style="display:flex;flex-direction: column;gap:4px">
+<div bind:clientWidth={gridWidth} style="display:flex;flex-direction: column;gap:3px">
 	<!-- {#if cutoff > 0} -->
-	{#each Array.from({ length: Math.ceil(Math.max(messages.length) / multireadnerthingysize) }) as _, group}
+	{#each Array.from( { length: Math.ceil(Math.min(messages.length,shouldshow) / multireadnerthingysize) } ) as _, group}
 		{@const start = group * multireadnerthingysize}
 
-		{@render renderer2(messages.slice(start, start + multireadnerthingysize))}
+		{@render renderer2(messages.slice(start, Math.min( start + multireadnerthingysize,shouldshow)))}
 	{/each}
 </div>
 <!-- {/if} -->
@@ -144,8 +152,7 @@
    
   </div> -->
 
-<!-- 
-<InfiniteLoading
+<!-- <InfiniteLoading
 	on:infinite={(event) => loadmore(event.detail)}
 	distance={300}
 	identifier={resetpls}
@@ -161,3 +168,4 @@
 <!-- {#snippet message(message:chatmessage)}
 	
 {/snippet} -->
+<div style="height:500px;"></div>

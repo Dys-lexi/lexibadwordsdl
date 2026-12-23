@@ -27,23 +27,23 @@ with querywrapper() as query:
 
 
         
-def getbrokengames():
+def getbrokengames(donotuse = []):
     with querywrapper() as query:
         print("pulling broken rows")
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) AND (retrycount < 5 OR retrycount IS NULL)",(int(time.time())-3600*12,))
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s)",(int(time.time())-3600*12,donotuse))
         print("pulled broken rows")
         return list(map(lambda x: x[0],query.fetchall()))
 
-def getrealybrokengames():
+def getrealybrokengames(donotuse = []):
     with querywrapper() as query:
         print("pulling realy broken rows")
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) ORDER BY retrycount  ASC NULLS FIRST, unix NULLS FIRST, match_id LIMIT 10000",(int(time.time())-3600*24,))
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s) ORDER BY retrycount  ASC NULLS FIRST, unix NULLS FIRST, match_id LIMIT 10000",(int(time.time())-3600*24,[]))
         print("pulled realy broken rows")
         return list(map(lambda x: x[0],query.fetchall()))
 def getnewgames():
     print("here")
-    # brokengetter = ThreadPoolExecutor(max_workers=1)
-    # future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)))
+    brokengetter = ThreadPoolExecutor(max_workers=1)
+    future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)))
     response = None
     while True:
         # if nothing finished in brokengetter, do nothing
@@ -85,13 +85,13 @@ def getnewgames():
         #     response =list(map(lambda x: x[0],unfinisheddownloads))
         # print("pulled matches")
 
-        # yield list(map(lambda x: x["match_id"],r.json()))
-        # if future.done():
-        #     broken = future.result()
-        #     print("adding",len(broken),"broken games")
-        #     response = [*broken,*response]
-        #     future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)))
-        response = [*(random.choice((getrealybrokengames,getbrokengames))()),*response]
+        yield list(map(lambda x: x["match_id"],r.json()))
+        if future.done():
+            broken = future.result()
+            print("adding",len(broken),"broken games")
+            response = [*broken,*response]
+            future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)),response)
+        # response = [*(random.choice((getrealybrokengames,getbrokengames))()),*response]
         demos =  iwanttoparsealotofmatchids(response)
         response = list(map(lambda x: x in demos and (x,demos[x]) or x , response))
         print("got matches in",f"{time.time() - now:.3f}")
