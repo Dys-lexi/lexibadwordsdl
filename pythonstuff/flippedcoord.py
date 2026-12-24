@@ -30,14 +30,14 @@ with querywrapper() as query:
 def getbrokengames(donotuse = []):
     with querywrapper() as query:
         print("pulling broken rows")
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s)",(int(time.time())-3600*12,donotuse))
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s)",(int(time.time())-3600*6,donotuse))
         print("pulled broken rows")
         return list(map(lambda x: x[0],query.fetchall()))
 
 def getrealybrokengames(donotuse = []):
     with querywrapper() as query:
         print("pulling realy broken rows")
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s) ORDER BY retrycount  ASC NULLS FIRST, unix NULLS FIRST, match_id LIMIT 10000",(int(time.time())-3600*24,[]))
+        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s) ORDER BY retrycount  ASC NULLS FIRST, unix NULLS FIRST, match_id LIMIT 10000",(int(time.time())-3600*6,donotuse))
         print("pulled realy broken rows")
         return list(map(lambda x: x[0],query.fetchall()))
 def getnewgames():
@@ -66,7 +66,7 @@ def getnewgames():
                 # print(mostrecentmatchid,"mostrecent")
     
         
-        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*12)})
+        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":1000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*12)})
         if "application/json" not in r.headers.get("Content-Type", ""):
             print(r.text)
             print("failed to parse match metadata")
@@ -85,7 +85,7 @@ def getnewgames():
         #     response =list(map(lambda x: x[0],unfinisheddownloads))
         # print("pulled matches")
 
-        yield list(map(lambda x: x["match_id"],r.json()))
+#        yield list(map(lambda x: x["match_id"],r.json()))
         if future.done():
             broken = future.result()
             print("adding",len(broken),"broken games")
