@@ -66,7 +66,7 @@ def getnewgames():
                 # print(mostrecentmatchid,"mostrecent")
     
         
-        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":1000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*12)})
+        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*12)})
         if "application/json" not in r.headers.get("Content-Type", ""):
             print(r.text)
             print("failed to parse match metadata")
@@ -94,6 +94,7 @@ def getnewgames():
         # response = [*(random.choice((getrealybrokengames,getbrokengames))()),*response]
         demos =  iwanttoparsealotofmatchids(response)
         response = list(map(lambda x: x in demos and (x,demos[x]) or x , response))
+        random.shuffle(response) # kind of a bad idea, but it'll make parsing faster, as there will no longer be 10k broken in a row
         print("got matches in",f"{time.time() - now:.3f}")
         callback("loadinggamesdone",len(response),True)
         with ThreadPoolExecutor(max_workers=100) as executor:
