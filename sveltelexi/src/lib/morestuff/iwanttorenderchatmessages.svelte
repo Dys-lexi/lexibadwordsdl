@@ -46,7 +46,11 @@
 		getchatmessagesforaccount(match_id, true);
 	});
 	const trackStore = createSubscriber((update) => usewsstore.subscribe(update));
+	let isdone = $derived.by(() => {
+		trackStore();
 
+		return usewsstore.getState().isdone;
+	});
 	let chatmessages = $derived.by(() => {
 		trackStore();
 		return usewsstore
@@ -55,16 +59,16 @@
 			.toSorted((a, b) => a.chat_number - b.chat_number);
 	});
 	const emptyMatchId = $derived(chatmessages.length === 0 ? match_id : null);
-	let showEmptyMessage = $state(false);
-	$effect(() => {
-		showEmptyMessage = false;
-		if (emptyMatchId === null) return;
+	// let showEmptyMessage = $state(false);
+	// $effect(() => {
+	// 	showEmptyMessage = false;
+	// 	if (emptyMatchId === null) return;
 
-		const timer = setTimeout(() => {
-			showEmptyMessage = true;
-		}, 500);
-		return () => clearTimeout(timer);
-	});
+	// 	const timer = setTimeout(() => {
+	// 		showEmptyMessage = true;
+	// 	}, 500);
+	// 	return () => clearTimeout(timer);
+	// });
 	// console.log("I eat socks")
 	// const chatmessages = $derived.by((): Array<chatmessage> | null => {
 	// 	// console.log('yippee', match_id);
@@ -112,8 +116,10 @@
 				<!-- </div> -->
 			{/each}
 		</div>
-	{:else if showEmptyMessage}
+	{:else if isdone}
 		no chat messages found
+	{:else}
+		loading
 	{/if}
 	<!-- <div class = "dqwdwqdwq"> </div> -->
 </div>

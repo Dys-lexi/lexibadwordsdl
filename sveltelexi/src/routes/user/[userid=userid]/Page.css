@@ -122,11 +122,23 @@
   height:100%;
   width:100%;
   max-width:none;
-  transform:translate(0px,0px)
+  transform:translate(0px,0px);
+  display: flex;
+  align-items: flex-start;
 }
 /* .chatrenderer > .deadlockbigchat {
   content-visibility: auto;
 } */
+
+.hoverdip:hover{
+	filter:brightness(1.05);
+	transform:translate(0px,-1px);
+	/* box-shadow: 0px 2px 0px 0px red; */
+}
+.hoverdip:active{
+	transform: translate(0px,1px);
+	filter:brightness(0.95)
+}
 
 .heroImg {
 	height: 100%;

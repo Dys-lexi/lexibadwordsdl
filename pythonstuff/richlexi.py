@@ -114,7 +114,11 @@ class StatusDisplay(Live):
     def __init__(self, *, every_n_frames: int, path: str | Path = "status.svg"):
         if type(every_n_frames) is not int or every_n_frames < 1:
             raise ValueError("every_n_frames must be a positive integer")
-        super().__init__(Group(progress, downloaderprogress, savestats), refresh_per_second=10)
+        super().__init__(Group(progress, downloaderprogress, savestats),  console=Console(force_terminal=False),
+    refresh_per_second=10,
+    transient=True,
+    redirect_stdout=False,
+    redirect_stderr=False)
         self.every_n_frames = every_n_frames
         self.path = Path(path)
         self.frame = 0

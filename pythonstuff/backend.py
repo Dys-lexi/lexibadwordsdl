@@ -343,6 +343,7 @@ def handle_account_messages(account_id, ismatchid,request_id):
     # print("meow",account_id,ismatchid)
     if not account_id:
         return
+    # time.sleep(1)
     print("getting messages for",account_id,ismatchid)
     with querywrapper() as query:
         query.execute("SELECT table_name,column_name FROM information_schema.columns")
@@ -352,7 +353,8 @@ def handle_account_messages(account_id, ismatchid,request_id):
             # print("yipee",chatmsg)
             chatmsg["isbad"] = bool(re.search(pattern, chatmsg["text"], re.IGNORECASE))
             emit("acountmsg",  (chatmsg, request_id))
-            socketio.sleep(0)
+            socketio.sleep(0.0)
+    emit("accountmsgdone",(request_id))
 
     # print('yipeee connected')
 

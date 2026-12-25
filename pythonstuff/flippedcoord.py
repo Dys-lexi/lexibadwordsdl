@@ -404,9 +404,9 @@ def submitdemo():
 def geturls():
     payload = request.get_json()
     requested = payload["count"]
-    # now = time.time()
+    now = time.time()
     callback("geturl", request.headers["token"],requested)
-    if requested > 2:
+    if requested > 5:
         print("got a request for", requested, "demos from", request.headers["token"],
             "finished demos:", payload.get("finished_count", "unknown"))
 
@@ -421,7 +421,7 @@ def geturls():
     else:
         return []
     # print(toparse)
-    # print("sent",len(demos),"demos to",request.headers["token"])#,"in",f"{time.time()-now:.3f} seconds")
+    # print("sent",len(demos),"demos to",request.headers["token"],"in",f"{time.time()-now:.3f} seconds")
     return demos
 
 

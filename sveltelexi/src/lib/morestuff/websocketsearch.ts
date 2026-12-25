@@ -10,6 +10,7 @@ type wsstore = {
   mostrecentcount: number;
   matches: match[];
   messages: chatmessage[]
+  isdone: boolean
   chatRequestId: number;
   connect: () => void;
   disconnect: () => void;
@@ -32,6 +33,7 @@ export const usewsstore = createStore<wsstore>()((set, get) => ({
   count: 0,
   matches: [],
   messages: [],
+  isdone: false,
   chatRequestId: 0,
   connect: () => {
     const SOCKETIOURL =
@@ -75,6 +77,11 @@ export const usewsstore = createStore<wsstore>()((set, get) => ({
         set({ messages: [...get().messages, data] });
       }
     });
+    newSocket.on("accountmsgdone", ( requestId: number) => {
+      if (requestId === get().chatRequestId) {
+        set({ isdone: true });
+      }
+    });
     newSocket.on("m", async (data) => {
 
       if (get().mostrecentcount < data[0]) {
@@ -91,7 +98,7 @@ export const usewsstore = createStore<wsstore>()((set, get) => ({
   },
   getchatmessagesforaccount: (accountId: number,ismatchid:boolean) => {
     const requestId = get().chatRequestId + 1;
-    set({ chatRequestId: requestId, messages: [] });
+    set({ chatRequestId: requestId, messages: [], isdone: false });
     get().socket?.emit("getaccountmessages", accountId, ismatchid,requestId);
   },
   sendsearch: (query: string) => {

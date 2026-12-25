@@ -10,6 +10,8 @@
 	import { usewsstore } from '$lib/morestuff/websocketsearch';
 	import { ChatMessage } from '$lib/morestuff/const.svelte';
 	import type { chatmessage, matchdata } from '$lib/morestuff/types';
+		import { goto } from '$app/navigation';
+
 	// import Matchbanner from '$lib/morestuff/matchbanner.svelte';
 	// import Iwanttorenderchatmessages from '$lib/morestuff/iwanttorenderchatmessages.svelte';
 	// import { getmatchids } from '$lib/remote/data.remote';
@@ -36,6 +38,11 @@
 		trackStore();
 
 		return usewsstore.getState().messages;
+	});
+	let isdone = $derived.by(() => {
+		trackStore();
+
+		return usewsstore.getState().isdone;
 	});
 	let previousLength: number | undefined;
 
@@ -97,7 +104,13 @@
 {#snippet renderer2(batch: chatmessage[])}
 	<div class="chatrenderer">
 		{#each batch as message, i}
-			{@const sizeneeded =
+			{@render Othermessage(message,i)}
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet Othermessage(message:chatmessage,i:number)}
+{@const sizeneeded =
 				message.text.length < 40
 					? Math.max(1, Math.ceil(message.text.length / 9))
 					: Math.max(1, Math.ceil(message.text.length / 13))}
@@ -110,8 +123,8 @@
 					? 1
 					: Math.min(20, Math.ceil(sizeneeded / Math.min(fakecolumns, totalcolumns)))}
 			{@const columns = Math.ceil(sizeneeded / rows)}
-			<span
-				class="deadlock-chat deadlockbigchat autohider"
+			<button
+				class="deadlock-chat deadlockbigchat autohider hoverdip"
 				style:grid-column={`span ${columns}`}
 				style:grid-row={`span ${rows}`}
 				class:allchat={message.all_chat}
@@ -124,9 +137,7 @@
 						alt=""
 					/>
 				{/if}
-			</span>
-		{/each}
-	</div>
+			</button>
 {/snippet}
 
 <div bind:clientWidth={gridWidth} style="display:flex;flex-direction: column;gap:3px">
@@ -168,4 +179,7 @@
 <!-- {#snippet message(message:chatmessage)}
 	
 {/snippet} -->
+{#if isdone}
+ <h1> loaded all messages :)</h1>
+{/if}
 <div style="height:500px;"></div>
