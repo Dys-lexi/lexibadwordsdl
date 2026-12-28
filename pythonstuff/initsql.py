@@ -259,10 +259,12 @@ def init():
     killer_entity_class TEXT,
     killer_ability_id BIGINT,
     game_time INTEGER,
+    victim_dropped_souls INTEGER,
     first_blood BOOLEAN,
     match_id INTEGER,
     type TEXT,
     victim_account_id INTEGER,
+    tick INTEGER,
 
     victim_class_id INTEGER,
     victim_entity_class TEXT,
@@ -278,12 +280,24 @@ def init():
     kills INTEGER,
     deaths INTEGER,
     assists INTEGER,
+    tick INTEGER,
     souls INTEGER,
     text TEXT,
     match_id INTEGER,
     chat_number INTEGER,
     PRIMARY KEY(match_id, chat_number)
     )""")
+
+    c.execute("""CREATE TABLE IF NOT EXISTS chat_vote (
+    match_id INTEGER,
+    chat_number INTEGER,
+    cookie TEXT,
+    vote_time INTEGER,
+    type TEXT,
+    PRIMARY KEY(match_id,chat_number,cookie,type)
+    )
+    """)
+    
 
     c.execute("""CREATE TABLE IF NOT EXISTS items (
     game_time INTEGER,
@@ -353,8 +367,8 @@ def init():
         LEFT JOIN playermatchcount AS m
         ON m.account_id = p.account_id;
         """) #woa is fancy
-    c.execute("ALTER TABLE chat ADD COLUMN IF NOT EXISTS tick INTEGER")
-    c.execute("ALTER TABLE match ADD COLUMN IF NOT EXISTS retrycount INTEGER")
+    # c.execute("ALTER TABLE chat ADD COLUMN IF NOT EXISTS tick INTEGER")
+    # c.execute("ALTER TABLE match ADD COLUMN IF NOT EXISTS retrycount INTEGER")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_shortnames_account_id ON shortnames (account_id);")
     c.execute("ALTER MATERIALIZED VIEW shortnames SET TABLESPACE ssd_indexes")
     c.execute("ALTER INDEX idx_shortnames_account_id SET TABLESPACE ssd_indexes")
@@ -379,8 +393,8 @@ def init():
     c.execute("ALTER index idx_noname_account_id SET TABLESPACE ssd_indexes")
     # c.execute("ALTER INDEX idx_mostrecentmatch_account_id SET TABLESPACE ssd_indexes")
     c.execute("DROP MATERIALIZED VIEW IF EXISTS mostrecentmatch")
-    c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS tick INTEGER")
-    c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS victim_dropped_souls INTEGER")
+    # c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS tick INTEGER")
+    # c.execute("ALTER TABLE events ADD COLUMN IF NOT EXISTS victim_dropped_souls INTEGER")
     # c.execute("ALTER TABLE match ADD COLUMN IF NOT EXISTS parser TEXT")
     # c.execute("ALTER TABLE match DROP COLUMN IF EXISTS parser")
     # c.execute("ALTER TABLE players DROP COLUMN IF EXISTS match_ids")
@@ -408,6 +422,8 @@ def init():
     # c.execute("DROP INDEX IF EXISTS idx_match_unparsed_broken_retrycount")
     c.execute("CREATE INDEX IF NOT EXISTS idx_match_unparsed_match_id ON match (match_id) INCLUDE (unix) WHERE parsedcorrectly = false")
     c.execute("CREATE INDEX IF NOT EXISTS idx_match_unparsed_broken_retrycount ON match (retrycount ASC NULLS FIRST, unix NULLS FIRST, match_id) INCLUDE (unix, match_id) WHERE parsedcorrectly = TRUE AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL);")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_chat_vote_search ON chat_vote (match_id,chat_number) INCLUDE (cookie,type)")
+    c.execute("ALTER index idx_chat_vote_search SET TABLESPACE ssd_indexes")
 
     # print("6")# c.execute( # barely used, as overshadowed by currentname
     #     """CREATE TABLE IF NOT EXISTS vanityurls (

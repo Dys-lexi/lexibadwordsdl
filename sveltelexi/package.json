@@ -28,6 +28,7 @@
 		"vite": "^8.0.16"
 	},
 	"dependencies": {
+		"dexie": "^4.4.7",
 		"socket.io-client": "^4.8.3",
 		"svelte-infinite-loading": "^2.0.0",
 		"valibot": "^1.4.2",

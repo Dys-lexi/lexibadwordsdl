@@ -34,7 +34,7 @@ class LastSeenColumn(ProgressColumn):
         now = time.time()
         cutoff = min(60,task.fields["demos"] and now-task.fields["demos"][0] or 60)
         # persecond = f"{len(list(itertools.dropwhile(lambda x: x < now - cutoff,task.fields["demos"])))/cutoff:.2f}"
-        return Text.from_markup(f"{"[red]" if seconds > 60 else "[white]"}{len(list(itertools.dropwhile(lambda x: x < now - cutoff,task.fields["demos"])))/cutoff:.2f} demos/s {task.fields["whoparsed"]:>10,} total parsed")
+        return Text.from_markup(f"{"[red]" if seconds > 60 else "[white]"}{len(list(itertools.dropwhile(lambda x: x < now - cutoff,task.fields["demos"])))/cutoff:.2f} demos/s {task.fields["whoparsed"]:>10,} total")
 class TaskBarColumn(BarColumn):
     def render(self, task):
         bar = super().render(task)

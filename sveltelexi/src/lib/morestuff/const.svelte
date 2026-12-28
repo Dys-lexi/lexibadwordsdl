@@ -64,10 +64,14 @@
 	import yamatoLogo from '$lib/images/yamato_bg_psd.png';
 	import hiddenking from '$lib/images/nav_icon_team1_png.png';
 	import archmother from '$lib/images/nav_icon_team2_png.png';
+	import happyMask from '$lib/images/happymask.svg';
 	// import copylogo from "$lib/images/copy.svg";
 
+	const voteArrowInterior =
+		'M2.989 9.179H7.84v5.731c0 1.13.81 2.163 1.934 2.278a2.163 2.163 0 002.386-2.15V9.179h4.851L10 2.163 2.989 9.179Z';
+
 	export { ClassLogo, Logo, copy, lucky, deadLogo, arrow, team3, team2,archorhidden };
-	export { ChatMessage };
+	export { ChatMessage, VoteIcon };
 
 	export const defaultmatch: matchdata = {
 		duration_s: 512,
@@ -274,6 +278,35 @@
 			fill="white"
 		/>
 	</svg>{/snippet}
+{#snippet VoteIcon(type: 'up' | 'down' | 'happy', fill = 'currentColor')}
+	<svg
+		width="100%"
+		height="100%"
+		viewBox={type === 'happy' ? '0 0 24 24' : '0 0 20 19'}
+		aria-hidden="true"
+		xmlns="http://www.w3.org/2000/svg"
+		style="display: block; min-width: 0"
+	>
+		{#if type === 'happy'}
+			<!-- The inner contour of the face outline in happymask.svg. -->
+			<path
+				{fill}
+				d="M4.19203 3.40713C4.34577 3.2769 4.57647 3.18243 5.11876 3.19554C5.682 3.20914 6.43066 3.33211 7.5343 3.51605L8.66226 3.70404C10.2329 3.96585 11.11 4.11205 12 4.11205C12.89 4.11205 13.7671 3.96585 15.3377 3.70404L16.4657 3.51604C17.5693 3.33211 18.318 3.20914 18.8813 3.19554C19.4235 3.18243 19.6542 3.2769 19.808 3.40713C19.9618 3.53747 20.0929 3.7494 20.1691 4.2858C20.2482 4.84308 20.25 5.60098 20.25 6.71887V12C20.25 17.0165 16.3958 19.495 13.8079 20.5959C13.4367 20.7538 13.2212 20.8437 12.981 20.9035C12.7511 20.9608 12.4711 20.9964 12 20.9964C11.5289 20.9964 11.2489 20.9608 11.019 20.9035C10.7788 20.8437 10.5633 20.7538 10.1921 20.5959C7.6042 19.495 3.75 17.0165 3.75 12V6.71887C3.75 5.60098 3.7518 4.84308 3.83096 4.2858C3.90715 3.7494 4.03818 3.53747 4.19203 3.40713Z"
+			/>
+			<image href={happyMask} width="24" height="24" style:filter="brightness(0)" />
+		{:else}
+			<g transform={type === 'down' ? 'rotate(180 10 9.5)' : undefined}>
+				<path d={voteArrowInterior} {fill} />
+				<path
+					fill="rgb(0,0,0)"
+					fill-rule="evenodd"
+					d={'M10 19a3.966 3.966 0 01-3.96-3.962V10.98H2.838a1.731 1.731 0 01-1.605-1.073 1.734 1.734 0 01.377-1.895L9.364.254a.925.925 0 011.272 0l7.754 7.759c.498.499.646 1.242.376 1.894-.27.652-.9 1.073-1.605 1.073h-3.202v4.058A3.965 3.965 0 019.999 19H10Z' +
+						voteArrowInterior}
+				/>
+			</g>
+		{/if}
+	</svg>
+{/snippet}
 {#snippet team2()}
 	<svg width="96" height="100" viewBox="0 0 96 100" fill="none" xmlns="http://www.w3.org/2000/svg">
 		<path

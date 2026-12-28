@@ -5,6 +5,7 @@ import time
 import traceback
 import random
 import functools
+from rich.console import Console
 from psycopg2.extras import Json
 import itertools
 from initsql import *
@@ -16,6 +17,7 @@ from flask import Flask, jsonify, request, send_from_directory, send_file, Respo
 from waitress import serve
 from concurrent.futures import ThreadPoolExecutor, as_completed,wait, FIRST_COMPLETED
 print("started weee")
+error_console = Console(stderr=True,force_terminal=True)
 with open("tokens.txt","r") as f:
     tokens = list(filter(bool,map(str.strip,f)))
 with querywrapper() as query:
@@ -24,7 +26,10 @@ with querywrapper() as query:
 # a is the accumulater b is the iterable
 
 
-
+# try:
+#     d = d / 0
+# except:
+#     error_console.print_exception(show_locals=True)
 
         
 def getbrokengames(donotuse = []):
@@ -67,7 +72,7 @@ def getnewgames():
     
         
         r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*12)})
-        if "application/json" not in r.headers.get("Content-Type", ""):
+        if "application/json" not in r.headers.get("Content-Type", "") or not r.ok:
             print(r.text)
             print("failed to parse match metadata")
             time.sleep(60)
@@ -130,7 +135,7 @@ def iwanttoparsealotofmatchids(matchids):
                 print(r.status_code)
                 print(r.text)
         except:
-            traceback.print_exc()
+            error_console.print_exception(show_locals=True)
     return output
 
 # print("yipee")
@@ -199,7 +204,7 @@ def makegamebetter(matchid):
             print("took a realy long time doing matchid",matchid)
         return r.json()["demo_url"]
     except Exception as e:
-        traceback.print_exc()
+        error_console.print_exception(show_locals=True)
 
 
 # def matchrepairer():
@@ -308,6 +313,7 @@ def parsegame(game,whoparsed):
                 # print((*list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],{**data,"match_ids":[game["match"]["match_id"]]}.items()))),*list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],{**data,"match_ids":[game["match"]["match_id"]]}.items())))))
                 # print(list(map(lambda x: x[1],filter(lambda x: x[0] in rows["players"],data.items()))))
                 data = game["match"]["players"]
+                data = list(map(lambda x: {**x,"personaname":x["personaname"] or ""}, data))
                 # columns = list(filter(lambda x: x in rows["players"],data[0]))
                 query.execute_values(
                     f"""INSERT INTO players ({", ".join(rows["players"])}) VALUES %s
@@ -323,7 +329,7 @@ def parsegame(game,whoparsed):
                 query.execute_values(f"INSERT INTO {"playermatches"} ({",".join(rows["playermatches"])}) VALUES %s  ON CONFLICT DO NOTHING",list(map(lambda x: list(map(lambda y: x.get(y) ,rows["playermatches"])),data)))
                 # query.execute(f"INSERT INTO playermatches ({",".join(list(filter(lambda x: x in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]})))}) VALUES ({",".join(["%s"]*len(list(filter(lambda x: x in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]}))))}) ON CONFLICT DO NOTHING",list(map(lambda x: x[1],filter(lambda x: x[0] in rows["playermatches"],{**data,"match_id":game["match"]["match_id"]}.items()))))
                 # query.execute("INSERT INTO aliases (account_id, personaname, first_match_id, last_match_id) VALUES (%s, %s, %s, %s) ON CONFLICT (account_id, personaname) DO UPDATE SET first_match_id = LEAST(aliases.first_match_id, EXCLUDED.first_match_id), last_match_id = GREATEST(aliases.last_match_id, EXCLUDED.last_match_id)", (data["account_id"], data["personaname"], game["match"]["match_id"], game["match"]["match_id"]))
-                data = list(map(lambda x: {"account_id": x["account_id"], "personaname": x["personaname"], "first_match_id": game["match"]["match_id"], "last_match_id": game["match"]["match_id"]}, game["match"]["players"]))
+                data = list(map(lambda x: {"account_id": x["account_id"], "personaname": x["personaname"] or "", "first_match_id": game["match"]["match_id"], "last_match_id": game["match"]["match_id"]}, game["match"]["players"]))
                 # columns = list(filter(lambda x: x in rows["aliases"], data[0]))
                 query.execute_values(
                     f"""INSERT INTO aliases ({", ".join(rows["aliases"])}) VALUES %s
@@ -346,7 +352,7 @@ def parsegame(game,whoparsed):
         try:
             print("broken game:", game["match"]["match_id"])
         except:pass
-        traceback.print_exc()
+        error_console.print_exception(show_locals=True)
 
 # @on("savedgame")
 # def savedgame(match_id,timetosave,savequeue,whoparsed):
@@ -406,7 +412,7 @@ def geturls():
     requested = payload["count"]
     now = time.time()
     callback("geturl", request.headers["token"],requested)
-    if requested > 5:
+    if requested > 1000:
         print("got a request for", requested, "demos from", request.headers["token"],
             "finished demos:", payload.get("finished_count", "unknown"))
 
@@ -415,7 +421,7 @@ def geturls():
         try:
             demos = list(itertools.islice(games,min(requested,50)))
         except:
-            traceback.print_exc()
+            error_console.print_exception(show_locals=True)
         finally:
             lock.release()
     else:

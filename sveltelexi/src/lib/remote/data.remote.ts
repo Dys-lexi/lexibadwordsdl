@@ -1,4 +1,5 @@
-import { query } from '$app/server';
+import { dev } from '$app/environment';
+import { query, command, getRequestEvent } from '$app/server';
 import {
 	API_URL,
 	badwordsResponse,
@@ -224,11 +225,12 @@ export const getbadcontext = query(
 export const logtimeline = query(v.string(), async (steam64) => {
 	// console.log(profile)
 	let status = 500;
-	let timeline = []
+	let timeline = [];
 	try {
 		const response = await fetch(`${API_URL}/logtimeline`, {
-			method: 'POST',body: JSON.stringify({url:steam64}),
-				headers: { 'Content-Type': 'application/json' }
+			method: 'POST',
+			body: JSON.stringify({ url: steam64 }),
+			headers: { 'Content-Type': 'application/json' }
 		});
 
 		status = response.status;
@@ -243,28 +245,31 @@ export const logtimeline = query(v.string(), async (steam64) => {
 	return timeline;
 });
 
-export const getmatchids = query(v.object({
-	account_id: v.number(),
-	offset: v.number(),
-	limit: v.number()
-}), async (data) => {
-	let status = 500;
-	try {
-		const response = await fetch(`${API_URL}/match_ids`, {
-			method: 'POST',
-			body: JSON.stringify(data),
-			headers: { 'Content-Type': 'application/json' }
-		});
-		status = response.status;
-		if (!response.ok) {
-			// error(500);
-			return {match_ids: [],status}
+export const getmatchids = query(
+	v.object({
+		account_id: v.number(),
+		offset: v.number(),
+		limit: v.number()
+	}),
+	async (data) => {
+		let status = 500;
+		try {
+			const response = await fetch(`${API_URL}/match_ids`, {
+				method: 'POST',
+				body: JSON.stringify(data),
+				headers: { 'Content-Type': 'application/json' }
+			});
+			status = response.status;
+			if (!response.ok) {
+				// error(500);
+				return { match_ids: [], status };
+			}
+			return { match_ids: await response.json(), status };
+		} catch {
+			return { match_ids: [], status };
 		}
-		return { match_ids: await response.json(), status };
-	} catch {
-		return {match_ids: [],status}
 	}
-});
+);
 
 export const getlucky = query(async () => {
 	let steam64 = '0';
@@ -287,7 +292,6 @@ export const getlucky = query(async () => {
 	return steam64;
 });
 
-
 // export const dbstats = query(async () => {
 // 	let stats = {} as Record<string,number>
 // 	// console.log(profile)
@@ -308,62 +312,115 @@ export const getlucky = query(async () => {
 
 // 	return { stats , statuscode: 200 };
 // });
-export const search = query(	v.object({
+export const search = query(
+	v.object({
 		name: v.string(),
 		querycount: v.number(),
 		strict: v.boolean()
-	}), async (name) => {
-	// console.log("meow")
-	let status = 500;
-	let people = {} as Array<Playerdeadlock> 
-	let querycount = 0
-	try {
-		const response = await fetch(`${API_URL}/${name.strict && "playerdetails" || "search"}`, {
-			method: 'POST', body: JSON.stringify({ ...name ,account_id:name.name}),
+	}),
+	async (name) => {
+		// console.log("meow")
+		let status = 500;
+		let people = {} as Array<Playerdeadlock>;
+		let querycount = 0;
+		try {
+			const response = await fetch(`${API_URL}/${(name.strict && 'playerdetails') || 'search'}`, {
+				method: 'POST',
+				body: JSON.stringify({ ...name, account_id: name.name }),
 				headers: { 'Content-Type': 'application/json' }
+			});
+
+			status = response.status;
+			if (response.ok) {
+				let stuff = await response.json();
+				people = stuff.data;
+				querycount = stuff.querycount;
+			} else {
+				error(500);
+			}
+		} catch {
+			error(500, { message: status.toString() });
+		}
+		// console.log("here")
+		return { people, querycount };
+	}
+);
+
+export const vote = command(
+	v.object({
+		type: v.string(),
+		chat_number: v.number(),
+		match_id: v.number()
+	}),
+	async (desiredvote) => {
+		// console.log("meow")
+
+		const { cookies } = getRequestEvent();
+		const ip = getRequestEvent().getClientAddress()
+		const likerid = cookies.get('likerid') ?? crypto.randomUUID();
+		cookies.set('likerid', likerid, {
+			path: '/',
+			httpOnly: true,
+			secure: !dev,
+			sameSite: 'strict',
+			maxAge: 86400 * 365
 		});
 
-		status = response.status;
-		if (response.ok) {
-			let stuff =  await response.json()
-			people = stuff.data;
-			querycount = stuff.querycount;
-		} else {
-			error(500);
+		let status = 500;
+		// let people = {} as Array<Playerdeadlock>
+		let querycount = 0;
+		console.log("yippeee")
+		try {
+			const response = await fetch(`${API_URL}/${'vote'}`, {
+				method: 'POST',
+				body: JSON.stringify({...desiredvote,ip}),
+				headers: { 'Content-Type': 'application/json' }
+			});
+
+			status = response.status;
+			if (response.ok) {
+				// let stuff =  await response.json()
+				// people = stuff.data;
+				// querycount = stuff.querycount;
+			} else {
+				error(500);
+			}
+		} catch {
+			error(500, { message: status.toString() });
 		}
-	} catch {
-		error(500, { message: status.toString() });
+		// console.log("here")
+		return { status };
 	}
-	// console.log("here")
-	return {people,querycount};
-});
+);
 
-
-
-export const pullinfo = query(	v.object({
+export const pullinfo = query(
+	v.object({
 		queryparam: v.number(),
 		querycolumn: v.string(),
 		querytable: v.string()
-	}), async (data) => {
-	// console.log("meow",data.querytable)
-	let status = 500;
-	let output = []
-	try {
-		const response = await fetch(`${API_URL}/${data.querytable}`, {
-			method: 'POST',body: JSON.stringify({[data.querycolumn]:data.queryparam}),
+	}),
+	async (data) => {
+		// console.log("meow",data.querytable)
+		let status = 500;
+		let output = [];
+		try {
+			const response = await fetch(`${API_URL}/${data.querytable}`, {
+				method: 'POST',
+				body: JSON.stringify({ [data.querycolumn]: data.queryparam }),
 				headers: { 'Content-Type': 'application/json' }
-		});
+			});
 
-		status = response.status;
-		if (response.ok) {
-			let stuff =  await response.json()
-			output = stuff
-		} else {
-			return { data: [],status}
+			status = response.status;
+			if (response.ok) {
+				let stuff = await response.json();
+				output = stuff;
+			} else {
+				return { data: [], status };
+			}
+		} catch {
+			return { data: [], status };
 		}
-	} catch {
-		return { data: [],status}
+		// console.log("here")
+		return { data: output, status };
 	}
-	// console.log("here")
-	return {data: output,status}
-});
+);

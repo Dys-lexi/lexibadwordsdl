@@ -2,6 +2,8 @@
 	// let { data } = $props();
 	// import {}
 	// import './Pageold.css';
+	import VirtualGroup from '$lib/morestuff/virtualgroup.svelte';
+	import Vote from '$lib/morestuff/vote.svelte';
 	import '$lib/morestuff/chat-message.css';
 	import '../Page.css';
 	import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
@@ -10,7 +12,7 @@
 	import { usewsstore } from '$lib/morestuff/websocketsearch';
 	import { ChatMessage } from '$lib/morestuff/const.svelte';
 	import type { chatmessage, matchdata } from '$lib/morestuff/types';
-		import { goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
 
 	// import Matchbanner from '$lib/morestuff/matchbanner.svelte';
 	// import Iwanttorenderchatmessages from '$lib/morestuff/iwanttorenderchatmessages.svelte';
@@ -88,6 +90,12 @@
 	const batchSize = 100;
 	const multireadnerthingysize = 500;
 	// const cutoff = $derived(visibleMessages.length - (visibleMessages.length % batchSize));
+	let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+	let renderhover = $state<chatmessage | null>(null);
+
+	function messageCellCount(text: string) {
+		return Math.max(1, Math.ceil(text.length / (text.length < 40 ? 9 : 13)));
+	}
 </script>
 
 <Profile {account_id} />
@@ -104,48 +112,75 @@
 {#snippet renderer2(batch: chatmessage[])}
 	<div class="chatrenderer">
 		{#each batch as message, i}
-			{@render Othermessage(message,i)}
+			{@render Othermessage(message, i)}
 		{/each}
 	</div>
 {/snippet}
 
-{#snippet Othermessage(message:chatmessage,i:number)}
-{@const sizeneeded =
-				message.text.length < 40
-					? Math.max(1, Math.ceil(message.text.length / 9))
-					: Math.max(1, Math.ceil(message.text.length / 13))}
-			{@const fakecolumns = Math.max(
-				1,
-				Math.round(Math.sqrt(sizeneeded * 2 ** (Math.random() * 2 - 1)))
-			)}
-			{@const rows =
-				i > multireadnerthingysize - 20
-					? 1
-					: Math.min(20, Math.ceil(sizeneeded / Math.min(fakecolumns, totalcolumns)))}
-			{@const columns = Math.ceil(sizeneeded / rows)}
-			<button
-				class="deadlock-chat deadlockbigchat autohider hoverdip"
-				style:grid-column={`span ${columns}`}
-				style:grid-row={`span ${rows}`}
-				class:allchat={message.all_chat}
-				>{message.text}
+{#snippet Othermessage(message: chatmessage, i: number)}
+	{@const sizeneeded = messageCellCount(message.text)}
+	{@const seed = Math.imul(message.match_id, 31) ^ message.chat_number}
+	{@const tileVariation = (Math.imul(seed, 0x9e3779b1) >>> 0) / 0x100000000}
+	{@const fakecolumns = Math.max(
+		1,
+		Math.round(Math.sqrt(sizeneeded * 2 ** (tileVariation * 2 - 1)))
+	)}
+	{@const rows =
+		i > multireadnerthingysize - 20
+			? 1
+			: Math.min(20, Math.ceil(sizeneeded / Math.min(fakecolumns, totalcolumns)))}
+	{@const columns = Math.ceil(sizeneeded / rows)}
+	<div 	style:grid-column={`span ${columns}`}
+		style:grid-row={`span ${rows}`} class="autohider" style:position=relative>
+	<button
+		onmouseenter={() => {
+			if (leaveTimer) clearTimeout(leaveTimer);
+			renderhover = message;
+		}}
+		onmouseleave={() => {
+			renderhover=null
+		}}
+		onclick={async () => {
+			// if (event.target instanceof Element && event.target.closest('.votebox')) {
+			// 	return;
+			// }
 
-				{#if message.isbad}
-					<img
-						class="corrupted"
-						src="https://assets-bucket.deadlock-api.com/assets-api-res/images/shop/corrupted_items/item_frame_corrupted.png"
-						alt=""
-					/>
-				{/if}
-			</button>
+			await goto(`/match/${message.match_id}`);
+		}}
+		class="deadlock-chat deadlockbigchat autohider hoverdip"
+	
+		class:allchat={message.all_chat}
+		>{message.text}
+
+		{#if message.isbad}
+			<img
+				class="corrupted"
+				src="https://assets-bucket.deadlock-api.com/assets-api-res/images/shop/corrupted_items/item_frame_corrupted.png"
+				alt=""
+			/>
+		{/if}
+		
+	</button>
+	<Vote
+			ishovered={renderhover != null &&
+				renderhover.match_id == message.match_id &&
+				renderhover.chat_number == message.chat_number}
+
+			message={message}
+		/>
+	</div>
 {/snippet}
 
 <div bind:clientWidth={gridWidth} style="display:flex;flex-direction: column;gap:3px">
 	<!-- {#if cutoff > 0} -->
-	{#each Array.from( { length: Math.ceil(Math.min(messages.length,shouldshow) / multireadnerthingysize) } ) as _, group}
+	{#each { length: Math.ceil(Math.min(messages.length, shouldshow) / multireadnerthingysize) } as _, group (`${account_id}:${group}`)}
 		{@const start = group * multireadnerthingysize}
-
-		{@render renderer2(messages.slice(start, Math.min( start + multireadnerthingysize,shouldshow)))}
+		{@const batch = messages.slice(start, Math.min(start + multireadnerthingysize, shouldshow))}
+		{@const cells = batch.reduce((total, message) => total + messageCellCount(message.text), 0)}
+		{@const estimatedHeight = Math.max(40, Math.ceil(cells / totalcolumns) * 44 - 4)}
+		<VirtualGroup {estimatedHeight}>
+			{@render renderer2(batch)}
+		</VirtualGroup>
 	{/each}
 </div>
 <!-- {/if} -->
@@ -180,6 +215,6 @@
 	
 {/snippet} -->
 {#if isdone}
- <h1> loaded all messages :)</h1>
+	<h1>loaded all messages :)</h1>
 {/if}
 <div style="height:500px;"></div>

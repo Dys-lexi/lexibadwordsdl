@@ -27,7 +27,7 @@
       >
         <div class="titlebar">
           {@render deadLogo(randomnumber)}
-          <h1 style = "margin: 0px">deadlock chat stuff</h1>
+          <h1 style = "margin: 0px">lexi's deadlock chat stuff</h1>
           
         </div>
         <!-- {#if navigating.to}
