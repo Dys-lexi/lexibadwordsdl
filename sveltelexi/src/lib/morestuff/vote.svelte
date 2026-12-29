@@ -16,32 +16,29 @@
 		{ direction: 'down', color: 'rgba(240, 80, 80, 1)' },
 		{ direction: 'happy', color: 'rgba(255, 210, 80, 1)' }
 	];
-	let leaveTimer: ReturnType<typeof setTimeout> | undefined;
-	let renderhover = $state(false);
+	// let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+	// let renderhover = $state(false);
 </script>
 
-<div
-	class="votebox"
-	role="presentation"
-	onmouseenter={() => {
-		if (leaveTimer) clearTimeout(leaveTimer);
-		renderhover = true;
-	}}
-	onmouseleave={() => {
-		renderhover=false
-	}}
->
-	{#if ishovered || renderhover || true  }
+<div class="votebox" role="presentation">
+	{#if ishovered}
 		{#each buttons as { direction, color } (direction)}
 			<button
 				class="voteiconw"
-				onclick={() => {
-					vote({ type: direction, chat_number: message.chat_number, match_id: message.match_id });
+				onclick={async() => {
+					await vote({ type: direction, chat_number: message.chat_number, match_id: message.match_id });
 				}}
 			>
-				{@render VoteIcon(direction, color)}
+				{@render VoteIcon(direction, ( Object.keys(message.votestats).includes(direction) && message.votestats[direction].liked && color || "transparent"))}
 			</button>
-			<div class="voteiconcounter" style:color>e</div>
+		{/each}
+	{:else}
+		{#each buttons as { direction, color } (direction)}
+
+			
+			{#if Object.keys(message.votestats).includes(direction) && message.votestats[direction].count != 0}
+			<div class="voteiconcounter" style:color>{message.votestats[direction].count}</div>
+			{/if}
 		{/each}
 	{/if}
 </div>

@@ -90,8 +90,7 @@
 	const batchSize = 100;
 	const multireadnerthingysize = 500;
 	// const cutoff = $derived(visibleMessages.length - (visibleMessages.length % batchSize));
-	let leaveTimer: ReturnType<typeof setTimeout> | undefined;
-	let renderhover = $state<chatmessage | null>(null);
+	let hoveredMessage = $state.raw<chatmessage | null>(null);
 
 	function messageCellCount(text: string) {
 		return Math.max(1, Math.ceil(text.length / (text.length < 40 ? 9 : 13)));
@@ -130,44 +129,39 @@
 			? 1
 			: Math.min(20, Math.ceil(sizeneeded / Math.min(fakecolumns, totalcolumns)))}
 	{@const columns = Math.ceil(sizeneeded / rows)}
-	<div 	style:grid-column={`span ${columns}`}
-		style:grid-row={`span ${rows}`} class="autohider" style:position=relative>
-	<button
+	<div
+		style:grid-column={`span ${columns}`}
+		style:grid-row={`span ${rows}`}
+		class="autohider"
+		role="presentation"
+		style:position="relative"
 		onmouseenter={() => {
-			if (leaveTimer) clearTimeout(leaveTimer);
-			renderhover = message;
+			hoveredMessage = message;
 		}}
 		onmouseleave={() => {
-			renderhover=null
+			if (hoveredMessage === message) hoveredMessage = null;
 		}}
-		onclick={async () => {
-			// if (event.target instanceof Element && event.target.closest('.votebox')) {
-			// 	return;
-			// }
+	>
+		<button
+			onclick={async () => {
+				await goto(`/match/${message.match_id}`);
+			}}
+			class="deadlock-chat deadlockbigchat autohider hoverdip"
+			class:allchat={message.all_chat}
+		>
+			{message.text}
 
-			await goto(`/match/${message.match_id}`);
-		}}
-		class="deadlock-chat deadlockbigchat autohider hoverdip"
-	
-		class:allchat={message.all_chat}
-		>{message.text}
-
-		{#if message.isbad}
-			<img
-				class="corrupted"
-				src="https://assets-bucket.deadlock-api.com/assets-api-res/images/shop/corrupted_items/item_frame_corrupted.png"
-				alt=""
-			/>
-		{/if}
-		
-	</button>
-	<Vote
-			ishovered={renderhover != null &&
-				renderhover.match_id == message.match_id &&
-				renderhover.chat_number == message.chat_number}
-
-			message={message}
-		/>
+			{#if message.isbad}
+				<img
+					class="corrupted"
+					src="https://assets-bucket.deadlock-api.com/assets-api-res/images/shop/corrupted_items/item_frame_corrupted.png"
+					alt=""
+				/>
+			{/if}
+		</button>
+		<!-- {#if hoveredMessage === message} -->
+			<Vote ishovered={hoveredMessage===message} {message} />
+		<!-- {/if} -->
 	</div>
 {/snippet}
 
@@ -216,5 +210,7 @@
 {/snippet} -->
 {#if isdone}
 	<h1>loaded all messages :)</h1>
+{:else if !isdone && !(messages.length)}
+	<h1>Loading</h1>
 {/if}
 <div style="height:500px;"></div>

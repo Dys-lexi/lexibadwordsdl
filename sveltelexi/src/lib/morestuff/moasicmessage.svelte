@@ -23,7 +23,7 @@
 	function getRandomInt(max: number) {
 		return Math.floor(Math.random() * max);
 	}
-	let box: HTMLDivElement;
+	// let box: HTMLDivElement;
 	let rowheight = $state([1, 1]);
 	let overflows = $state(true);
 	onMount(() => {
@@ -34,14 +34,14 @@
 		// }
 
 		const observer = new ResizeObserver(fitRows);
-		observer.observe(box);
+		// observer.observe(box);
 		return () => observer.disconnect();
 		function fitRows() {
 			if (!overflows) {
 				observer.disconnect();
 				return;
 			}
-			overflows = box.scrollHeight > box.clientHeight;
+			// overflows = box.scrollHeight > box.clientHeight;
 			if (overflows) {
 				rowheight[Math.min(getRandomInt(Math.max(2, rowheight[0] + 1)), 1)] += 1;
 				// once it gets above 1 rows, it'll be more likely to choose column :)
@@ -73,7 +73,7 @@
 <div style="position:absolute" class="chatrenderer hideit">
 	<div
 		class="deadlock-chat deadlockbigchat"
-		bind:this={box}
+		// bind:this={box}
 		style={` grid-column:span ${rowheight[1]};grid-row:span ${rowheight[0]}; transform: translate(${getRandomInt(2) * 0 + 1 - 1}px,${getRandomInt(2) * 0 + 1 - 1}px)`}
 		class:allchat={message.all_chat}
 	>

@@ -355,10 +355,12 @@ export const vote = command(
 	async (desiredvote) => {
 		// console.log("meow")
 
-		const { cookies } = getRequestEvent();
-		const ip = getRequestEvent().getClientAddress()
-		const likerid = cookies.get('likerid') ?? crypto.randomUUID();
-		cookies.set('likerid', likerid, {
+		const { cookies ,request} = getRequestEvent();
+		// console.log(request.headers)
+		const ip =  request.headers.get('cf-connecting-ip')?.trim() || getRequestEvent().getClientAddress();
+		// console.log(ip)
+		const cookie = cookies.get('likerid') ?? crypto.randomUUID();
+		cookies.set('likerid', cookie, {
 			path: '/',
 			httpOnly: true,
 			secure: !dev,
@@ -373,7 +375,7 @@ export const vote = command(
 		try {
 			const response = await fetch(`${API_URL}/${'vote'}`, {
 				method: 'POST',
-				body: JSON.stringify({...desiredvote,ip}),
+				body: JSON.stringify({...desiredvote,ip,cookie}),
 				headers: { 'Content-Type': 'application/json' }
 			});
 

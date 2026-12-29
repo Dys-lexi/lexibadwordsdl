@@ -7,6 +7,9 @@ import random
 from flask_socketio import SocketIO, emit
 import functools
 from psycopg2 import sql
+# from flask_limiter import Limiter
+# from flask_limiter.util import get_remote_address
+from concurrent.futures import ThreadPoolExecutor, as_completed,wait, FIRST_COMPLETED
 from psycopg2.extras import Json
 from initsql import *
 from concurrent.futures import ThreadPoolExecutor, as_completed,wait, FIRST_COMPLETED
@@ -19,6 +22,7 @@ import re
 pattern = getbadwords()
 print("hello world")
 nextlucky = {"running":False,"lucky":[]}
+mylovelyratelimitthing = {}
 lock = threading.Lock()
 @cached(cache=TTLCache(maxsize=1024, ttl=900))
 def toaccountid(steamid):
@@ -207,6 +211,9 @@ def match_ids():
         return {}, 404
     # print("here")
     # time.sleep(5)
+    # print( request.get_json())
+    # print(request.headers)
+    # print(request.remote_addr)
     # print("e",id,request.get_json().get("limit"),request.get_json().get("offset"))
     now = time.time()
     request.get_json().get("account_id")
@@ -243,6 +250,46 @@ def events():
     if not id:
         return {}, 404
     return getevents(id,column=="match_id")
+
+@app.route("/vote",methods=["POST"])
+def vote():
+    global mylovelyratelimitthing
+    # with limiter.limit("1/hour",key_func = ):
+    data = request.get_json()
+    now = int(time.time())
+    data = {**data,"vote_time":now}
+    print(data)
+    with lock:
+        previous = getpriority(mylovelyratelimitthing,[data["ip"],data["match_id"],data["chat_number"]])
+        if previous and  previous["vote_time"] > now - 1800 and previous["cookie"] != data["cookie"]:
+            return {"nope":"na"} , 429
+        mylovelyratelimitthing.setdefault(data["ip"],{}).setdefault(data["match_id"],{}).setdefault(data["chat_number"],{})
+        mylovelyratelimitthing[data["ip"]][data["match_id"]][data["chat_number"]] = data
+    # print(mylovelyratelimitthing)
+        with querywrapper() as query:
+            query.execute("SELECT table_name,column_name FROM information_schema.columns")
+            rows = functools.reduce(lambda a,b: {**a,b[0]:[*a.get(b[0],[]),b[1]]}, query.fetchall(),{})
+            try:
+                query.execute(f"MERGE INTO chat_vote AS existing USING (VALUES ({",".join(["%s"]*len(rows["chat_vote"]))})) AS incoming ({",".join(rows["chat_vote"])}) ON (existing.match_id, existing.chat_number, existing.cookie, existing.type) = (incoming.match_id, incoming.chat_number, incoming.cookie, incoming.type) WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT ({",".join(rows["chat_vote"])}) VALUES ({",".join(f'incoming.{column}' for column in rows["chat_vote"])})",list(map(lambda x: data[x],rows["chat_vote"])))
+            except:
+                pass
+            query.execute("SELECT COUNT(*) FROM chat_vote WHERE match_id = %s AND chat_number = %s AND type = %s",(data["match_id"],data["chat_number"],data["type"]))
+            query.commit()
+            output = (query.fetchone() or 0,)[0] 
+    # print( request.get_json())
+    # print(request.headers)
+    # print(request.remote_addr)
+    socketio.emit("votecountupdate",{"match_id":data["match_id"],"chat_number":data["chat_number"],"type":data["type"],"count":output})
+    print("yipeee")
+    return {"pants":"pants"}
+
+# I want as many ips
+# each rquest cookie induvidually can up and down vote the same thing as maaany times as they like.
+# however unique ones on the same ip cannot.
+# essentially, a tracker of how large the upvotes caused by one ip or downvotes and if it goes above 1 or smth it panics!
+# so:
+# if UNIQUE cookie to the first one. AND same ip AND same message, RATE LIMIT.
+# so, for each message, for each ip, store the first cookie and delete it after whatever time.
 
 # @app.route("/stats", methods=["POST", "GET"])
 # def stats():
@@ -334,7 +381,11 @@ def not_found(e):
 #     # "text/event-stream"
 #     return Response(updates(), mimetype="application/x-ndjson")
 
-
+# @socketio.on("getvote")
+# def getvote(match_id,chat_number,cookie):
+#     with querywrapper() as query:
+#         query.execute("SELECT COUNT(*),type FROM chat_vote, COUNT(CASE WHEN cookie = %s THEN 1 END) > 0 AS has_voted WHERE match_id = %s AND chat_number = %s GROUP BY type",(match_id,chat_number))
+    
 @socketio.on('getaccountmessages')
 def handle_account_messages(account_id, ismatchid,request_id):
     # print(account_id)
@@ -348,14 +399,29 @@ def handle_account_messages(account_id, ismatchid,request_id):
     with querywrapper() as query:
         query.execute("SELECT table_name,column_name FROM information_schema.columns")
         rows = functools.reduce(lambda a,b: {**a,b[0]:[*a.get(b[0],[]),b[1]]}, query.fetchall(),{})
-        for chatmsg in query.stream(f"SELECT {",".join(rows["chat"])} FROM {"chat"} WHERE {ismatchid and "match_id" or "account_id"} = %s",(account_id,)):
-            chatmsg = dict(zip(rows["chat"],chatmsg,strict=True))
-            # print("yipee",chatmsg)
-            chatmsg["isbad"] = bool(re.search(pattern, chatmsg["text"], re.IGNORECASE))
-            emit("acountmsg",  (chatmsg, request_id))
-            socketio.sleep(0.0)
+        with ThreadPoolExecutor(max_workers=5) as executor:
+
+            for chatmsg in map(lambda x: x.result() ,as_completed(executor.submit(getvote,y,request.cookies.get("likerid"),request.sid,request_id) for y in  map(lambda x:dict(zip(rows["chat"],x,strict=True)) ,query.stream(f"SELECT {",".join(rows["chat"])} FROM {"chat"} WHERE {ismatchid and "match_id" or "account_id"} = %s",(account_id,))))):
+                # threading.Thread(target=getvote,daemon=True,args=(chatmessage,emit,request.cookies.get("likerid")))
+                # print("yipee",chatmsg)
+                # print(chatmsg)
+                pass # am too lazy to remove code. this works ig oh well
+            
     emit("accountmsgdone",(request_id))
 
+def getvote(chatmsg,cookie,sid,request_id):
+    # print(chatmsg)
+    # print(chatmsg)
+    # print("cookie",cookie)
+    chatmsg["isbad"] = bool(re.search(pattern, chatmsg["text"], re.IGNORECASE))
+
+    with querywrapper() as query:
+        query.execute("SELECT COUNT(*),type, COUNT(CASE WHEN cookie = %s THEN 1 END) > 0 AS has_voted FROM chat_vote WHERE match_id = %s AND chat_number = %s GROUP BY type",(cookie,chatmsg["match_id"],chatmsg["chat_number"]))
+        chatmsg["votestats"] = dict(map(lambda x: (x[1],{"count":x[0],"liked":cookie and x[2]}),query.fetchall()))
+    # return chatmsg
+    socketio.emit("acountmsg", (chatmsg,request_id),to=sid)
+    socketio.sleep(0)
+    # return("yipee")
     # print('yipeee connected')
 
 @socketio.on('connect')

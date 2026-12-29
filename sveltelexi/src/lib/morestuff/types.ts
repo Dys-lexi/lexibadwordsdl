@@ -118,9 +118,8 @@ export type matchdata = {
 }
 
 export type Votestats = {
-    liked: number,
-    likes: number,
-    dislikes: number
+    count: number,
+    liked: boolean,
 }
 
 export type chatmessage = {
@@ -136,7 +135,7 @@ export type chatmessage = {
       text: string,
       tick: number,
       isbad: boolean,
-      votestats: Votestats
+      votestats: Record<'up' | 'down' | 'happy',Votestats>
 }
 
 export type Stats = Record<string,number>
