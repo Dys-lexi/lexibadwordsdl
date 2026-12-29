@@ -45,10 +45,40 @@ def getrealybrokengames(donotuse = []):
         query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s) ORDER BY retrycount  ASC NULLS FIRST, unix NULLS FIRST, match_id LIMIT 10000",(int(time.time())-3600*6,donotuse))
         print("pulled realy broken rows")
         return list(map(lambda x: x[0],query.fetchall()))
+
+def getmissingmatchids(donotuse=()):
+    print("pulling missing match_ids")
+    cutoff = int(time.time()) - 2 * 24 * 3600
+    with querywrapper() as query:
+        # Estimate age by ID. Rows without a duration can store a retry time in unix.
+        query.execute("""
+            SELECT match_id, next_id
+            FROM (
+                SELECT match_id, lead(match_id) OVER (ORDER BY match_id) AS next_id
+                FROM match
+                WHERE match_id <= (
+                    SELECT max(match_id) FROM match
+                    WHERE duration_s IS NOT NULL AND unix < %s
+                )
+            ) AS neighbors
+            WHERE next_id > match_id + 1
+            ORDER BY match_id
+        """, (cutoff,))
+        gaps = query.fetchall()
+    excluded = set(donotuse)
+    print("pulled missing matches")
+    return [
+        missing_id
+        for match_id, next_id in gaps
+        for missing_id in range(match_id + 1, next_id)
+        if missing_id not in excluded
+    ]
+
+
 def getnewgames():
     print("here")
     brokengetter = ThreadPoolExecutor(max_workers=1)
-    future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)))
+    future = brokengetter.submit(random.choice((getrealybrokengames,getmissingmatchids)))
     response = None
     while True:
         # if nothing finished in brokengetter, do nothing
@@ -71,7 +101,7 @@ def getnewgames():
                 # print(mostrecentmatchid,"mostrecent")
     
         
-        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*12)})
+        r = requests.get( 'https://api.deadlock-api.com/v1/matches/metadata',params={"include_info":"true","limit":10000,"format":"json","order_direction":"asc","min_match_id":mostrecentmatchid,"max_unix_timestamp":int(time.time()-3600*24)})
         if "application/json" not in r.headers.get("Content-Type", "") or not r.ok:
             print(r.text)
             print("failed to parse match metadata")
@@ -95,11 +125,11 @@ def getnewgames():
             broken = future.result()
             print("adding",len(broken),"broken games")
             response = [*broken,*response]
-            future = brokengetter.submit(random.choice((getrealybrokengames,getbrokengames)),response)
+            future = brokengetter.submit(random.choice((getrealybrokengames,getmissingmatchids)),response)
         # response = [*(random.choice((getrealybrokengames,getbrokengames))()),*response]
         demos =  iwanttoparsealotofmatchids(response)
         response = list(map(lambda x: x in demos and (x,demos[x]) or x , response))
-        random.shuffle(response) # kind of a bad idea, but it'll make parsing faster, as there will no longer be 10k broken in a row
+        # random.shuffle(response) # kind of a bad idea, but it'll make parsing faster, as there will no longer be 10k broken in a row
         print("got matches in",f"{time.time() - now:.3f}")
         callback("loadinggamesdone",len(response),True)
         with ThreadPoolExecutor(max_workers=100) as executor:
@@ -139,8 +169,9 @@ def iwanttoparsealotofmatchids(matchids):
     return output
 
 # print("yipee")
-# print(iwanttoparsealotofmatchids([138067446, 138067450]))
-# print(type(5) == int)
+# print(iwanttoparsealotofmatchids([159412141]))
+# # print(type(5) == int)
+
 # time.sleep(100)
 
 def makegamebetterwrapper(matchid):

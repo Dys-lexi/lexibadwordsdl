@@ -4,6 +4,7 @@ import threading
 import time
 import traceback
 import random
+import hashlib
 from flask_socketio import SocketIO, emit
 import functools
 from psycopg2 import sql
@@ -24,6 +25,7 @@ print("hello world")
 nextlucky = {"running":False,"lucky":[]}
 mylovelyratelimitthing = {}
 lock = threading.Lock()
+lock2 = threading.Lock()
 @cached(cache=TTLCache(maxsize=1024, ttl=900))
 def toaccountid(steamid):
     try:
@@ -259,7 +261,7 @@ def vote():
     now = int(time.time())
     data = {**data,"vote_time":now}
     print(data)
-    with lock:
+    with lock2: # does this make lucky stall? mhm mhm mhm ipepee no more!
         previous = getpriority(mylovelyratelimitthing,[data["ip"],data["match_id"],data["chat_number"]])
         if previous and  previous["vote_time"] > now - 1800 and previous["cookie"] != data["cookie"]:
             return {"nope":"na"} , 429
@@ -274,12 +276,16 @@ def vote():
             except:
                 pass
             query.execute("SELECT COUNT(*) FROM chat_vote WHERE match_id = %s AND chat_number = %s AND type = %s",(data["match_id"],data["chat_number"],data["type"]))
+            output = query.fetchone()[0]
             query.commit()
-            output = (query.fetchone() or 0,)[0] 
-    # print( request.get_json())
-    # print(request.headers)
-    # print(request.remote_addr)
-    socketio.emit("votecountupdate",{"match_id":data["match_id"],"chat_number":data["chat_number"],"type":data["type"],"count":output})
+        socketio.emit("votecountupdate", {
+            "match_id": data["match_id"],
+            "chat_number": data["chat_number"],
+            "type": data["type"],
+            "count": output,
+            "cookie": hashlib.sha256(data["cookie"].encode("utf-8")).hexdigest(),
+            "priorvoteheld": data["priorvoteheld"],
+        })
     print("yipeee")
     return {"pants":"pants"}
 

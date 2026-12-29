@@ -32,6 +32,6 @@ with querywrapper() as query:
     # query.execute("SELECT COUNT(*) FROM match")
     # print(query.fetchall())
     with querywrapper() as query:
-        x = query.stream("SELECT text FROM chat WHERE account_id = %s", (1129969761,))
+        x = query.stream("SELECT * FROM match WHERE match_id = %s", (159989754,))
         for match_id, in x:
             print(match_id)

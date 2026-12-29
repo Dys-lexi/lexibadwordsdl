@@ -90,7 +90,7 @@
 	const batchSize = 100;
 	const multireadnerthingysize = 500;
 	// const cutoff = $derived(visibleMessages.length - (visibleMessages.length % batchSize));
-	let hoveredMessage = $state.raw<chatmessage | null>(null);
+	let hoveredMessageKey = $state<string | null>(null);
 
 	function messageCellCount(text: string) {
 		return Math.max(1, Math.ceil(text.length / (text.length < 40 ? 9 : 13)));
@@ -117,6 +117,7 @@
 {/snippet}
 
 {#snippet Othermessage(message: chatmessage, i: number)}
+	{@const messageKey = `${message.match_id}:${message.chat_number}`}
 	{@const sizeneeded = messageCellCount(message.text)}
 	{@const seed = Math.imul(message.match_id, 31) ^ message.chat_number}
 	{@const tileVariation = (Math.imul(seed, 0x9e3779b1) >>> 0) / 0x100000000}
@@ -136,10 +137,10 @@
 		role="presentation"
 		style:position="relative"
 		onmouseenter={() => {
-			hoveredMessage = message;
+			hoveredMessageKey = messageKey;
 		}}
 		onmouseleave={() => {
-			if (hoveredMessage === message) hoveredMessage = null;
+			if (hoveredMessageKey === messageKey) hoveredMessageKey = null;
 		}}
 	>
 		<button
@@ -159,9 +160,7 @@
 				/>
 			{/if}
 		</button>
-		<!-- {#if hoveredMessage === message} -->
-			<Vote ishovered={hoveredMessage===message} {message} />
-		<!-- {/if} -->
+		<Vote ishovered={hoveredMessageKey === messageKey} {message} />
 	</div>
 {/snippet}
 

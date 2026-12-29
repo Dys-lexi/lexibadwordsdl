@@ -1,8 +1,7 @@
 import { createStore } from "zustand/vanilla";
 
 import { io, Socket } from "socket.io-client";
-import type { chatmessage, matchdata } from '$lib/morestuff/types';
-import { message } from "valibot";
+import type { chatmessage } from '$lib/morestuff/types';
 type wsstore = {
   socket: Socket | null;
   isConnected: boolean;
@@ -10,12 +9,20 @@ type wsstore = {
   mostrecentcount: number;
   matches: match[];
   messages: chatmessage[]
+  likerCookieHash: string | null;
   isdone: boolean
   chatRequestId: number;
   connect: () => void;
   disconnect: () => void;
   sendsearch: (query: string) => void;
   getchatmessagesforaccount: (query: number,ismatchid:boolean) => void;
+};
+
+type VoteCountUpdate = Pick<chatmessage, 'match_id' | 'chat_number'> & {
+  type: keyof chatmessage['votestats'];
+  count: number;
+  cookie: string;
+  priorvoteheld: boolean;
 };
 
 type match = {
@@ -33,6 +40,7 @@ export const usewsstore = createStore<wsstore>()((set, get) => ({
   count: 0,
   matches: [],
   messages: [],
+  likerCookieHash: null,
   isdone: false,
   chatRequestId: 0,
   connect: () => {
@@ -81,6 +89,30 @@ export const usewsstore = createStore<wsstore>()((set, get) => ({
       if (requestId === get().chatRequestId) {
         set({ isdone: true });
       }
+    });
+    newSocket.on("votecountupdate", (data: VoteCountUpdate) => {
+      set((state) => {
+        const isOwnVote = state.likerCookieHash === data.cookie;
+        let found = false;
+        const messages = state.messages.map((message) => {
+          if (message.match_id !== data.match_id || message.chat_number !== data.chat_number) {
+            return message;
+          }
+
+          found = true;
+          return {
+            ...message,
+            votestats: {
+              ...message.votestats,
+              [data.type]: {
+                count: data.count,
+                liked: isOwnVote ? !data.priorvoteheld : (message.votestats[data.type]?.liked ?? false)
+              }
+            }
+          };
+        });
+        return found ? { messages } : state;
+      });
     });
     newSocket.on("m", async (data) => {
 

@@ -1,5 +1,5 @@
-import { dev } from '$app/environment';
 import { query, command, getRequestEvent } from '$app/server';
+import { setLikerCookie } from '$lib/liker-cookie.server';
 import {
 	API_URL,
 	badwordsResponse,
@@ -350,7 +350,8 @@ export const vote = command(
 	v.object({
 		type: v.string(),
 		chat_number: v.number(),
-		match_id: v.number()
+		match_id: v.number(),
+		priorvoteheld:v.boolean()
 	}),
 	async (desiredvote) => {
 		// console.log("meow")
@@ -359,14 +360,7 @@ export const vote = command(
 		// console.log(request.headers)
 		const ip =  request.headers.get('cf-connecting-ip')?.trim() || getRequestEvent().getClientAddress();
 		// console.log(ip)
-		const cookie = cookies.get('likerid') ?? crypto.randomUUID();
-		cookies.set('likerid', cookie, {
-			path: '/',
-			httpOnly: true,
-			secure: !dev,
-			sameSite: 'strict',
-			maxAge: 86400 * 365
-		});
+		const cookie = setLikerCookie(cookies, cookies.get('likerid'));
 
 		let status = 500;
 		// let people = {} as Array<Playerdeadlock>

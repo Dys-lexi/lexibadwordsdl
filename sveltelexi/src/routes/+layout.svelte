@@ -8,6 +8,9 @@
 	let { children ,data} = $props();
 	let { temp,randomnumber } = $derived(data);
     import { usewsstore } from '$lib/morestuff/websocketsearch';
+    $effect(() => {
+        usewsstore.setState({ likerCookieHash: data.likerCookieHash });
+    });
     onMount(() => {
         document.cookie = 'client=true; Path=/; SameSite=Strict;maxAge=604800';
         const { connect, disconnect } = usewsstore.getState();
