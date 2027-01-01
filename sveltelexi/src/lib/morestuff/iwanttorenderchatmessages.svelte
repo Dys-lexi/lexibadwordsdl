@@ -4,6 +4,8 @@
 	import { team2, team3, defaultmatch, archorhidden } from './const.svelte';
 	import type { chatmessage, matchdata } from './types';
 	// import {defaultmatch} from "./const.svelte"
+	import Vote from '$lib/morestuff/vote.svelte';
+
 	import Hover from '$lib/morestuff/followingmouse.svelte';
 	import { ChatMessage } from '$lib/morestuff/const.svelte';
 	import { usewsstore } from '$lib/morestuff/websocketsearch';
@@ -13,6 +15,7 @@
 	import { message } from 'valibot';
 	import { createSubscriber } from 'svelte/reactivity';
 	import { match } from '$app/paths';
+	import { json } from '@sveltejs/kit';
 
 	let {
 		match_id,
@@ -86,7 +89,7 @@
 	// 	}
 	// });
 	let leaveTimer: ReturnType<typeof setTimeout> | undefined;
-	let renderhover = $state<chatmessage | null>(null);
+	let renderhover = $state<number | null>(null);
 	const smallest = $derived(
 		chatmessages?.length
 			? Math.min(
@@ -95,9 +98,9 @@
 				)
 			: 0
 	);
-	function numberWithCommas(x:number) {
-    return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
+	function numberWithCommas(x: number) {
+		return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+	}
 	const colours = ['rgb(230, 84, 84)', 'gray', 'rgb(180,180,0)'];
 	// $effect(() => {console.log(chatmessages[0])})
 </script>
@@ -105,14 +108,14 @@
 <div class="scrollthingy">
 	<!-- YIPPEEE -->
 	{#if renderhover}
-		<Hover>{@render stats(renderhover)}</Hover>
+		<Hover>{@render stats(chatmessages[renderhover])}</Hover>
 	{/if}
-	
+
 	{#if chatmessages.length}
 		<div class="fucking_css_fucking_grids">
 			{#each chatmessages as message, i}
 				<!-- <div class="displayamessage" > -->
-				{@render bigmessage(message)}
+				{@render bigmessage(message,i)}
 				<!-- </div> -->
 			{/each}
 		</div>
@@ -124,7 +127,7 @@
 	<!-- <div class = "dqwdwqdwq"> </div> -->
 </div>
 
-{#snippet bigmessage(message: chatmessage)}
+{#snippet bigmessage(message: chatmessage,index:number)}
 	<button
 		onclick={async () => {
 			await goto(`/user/${message.account_id}`);
@@ -140,7 +143,7 @@
 		role="presentation"
 		onmouseenter={() => {
 			if (leaveTimer) clearTimeout(leaveTimer);
-			renderhover = message;
+			renderhover = index;
 		}}
 		onmouseleave={() => {
 			leaveTimer = setTimeout(() => {
@@ -159,14 +162,30 @@
 			message.all_chat,
 			matchthing.players[message.account_id].class_id ?? 2
 		)}
+		{#if renderhover === index}
+			<Vote ishovered={true} {message} style="padding:0px; max-height:10px; transform: translate(-10px,0px);background-color:rgba(255,255,255,0.3);box-shadow: 0px 0px 1px 3px rgba(255,255,255,0.3); top: 0px" />
+		<!-- {JSON.stringify(renderhover)}
+		{JSON.stringify(message)} -->
+			{/if}
 	</div>
 {/snippet}
 {#snippet stats(message: chatmessage)}
-<div class="chatstatholder match-stats match-stat">
- <dl-hero-minimap-icon hero-id={matchthing.players[message.account_id].class_id ?? 2} no-hover-scale={true}> </dl-hero-minimap-icon>
-		<span class="match-stat-value" style={`color: ${colours[0]}`}>{message.kills}</span> 
-		<span class="match-stat-value" style={`color: ${colours[1]}`}>{message.deaths}</span>
-		<span class="match-stat-value" style={`color: ${colours[2]}`}>{message.assists}</span>
-		<span class="match-stat-value" style={"color: rgb(153, 255, 214)"}>{message.souls.toLocaleString()}</span>
-</div>
+	<div>
+		<div class="chatstatholder match-stats match-stat">
+			<dl-hero-minimap-icon
+				hero-id={matchthing.players[message.account_id].class_id ?? 2}
+				no-hover-scale={true}
+			>
+			</dl-hero-minimap-icon>
+			<span class="match-stat-value" style={`color: ${colours[0]}`}>{message.kills}</span>
+			<span class="match-stat-value" style={`color: ${colours[1]}`}>{message.deaths}</span>
+			<span class="match-stat-value" style={`color: ${colours[2]}`}>{message.assists}</span>
+			<span class="match-stat-value" style={'color: rgb(153, 255, 214)'}
+				>{message.souls.toLocaleString()}</span
+			>
+		</div>
+		<div class="chatstatholder match-stats match-stat">
+			<Vote ishovered={false} {message} style="" />
+		</div>
+	</div>
 {/snippet}

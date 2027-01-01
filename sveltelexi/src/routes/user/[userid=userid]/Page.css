@@ -376,6 +376,13 @@
 	grid-column-end: -1 !important;
 
     border-radius: 5px;
+	max-width: 100%;
+}
+
+.iamwide{
+	display: flex;
+	grid-column-start: 2;
+	grid-column-end: -1;
 }
 
 .chatmessageholder{
@@ -464,6 +471,8 @@
 
 
 .votebox{
+	border-radius: 3px;
+	/* background-color: rgba(0,0,0,0.1); */
 	position: absolute;
 	display: flex;
 	height: 20px;

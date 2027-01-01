@@ -9,21 +9,23 @@
 	let pendingLikes = $state<Partial<Record<'up' | 'down' | 'happy', boolean>>>({});
 	let {
 		ishovered,
-		message
+		message,
+		style = ""
 	}: {
 		ishovered: boolean;
 		message: chatmessage;
+		style: string
 	} = $props();
 	const buttons: Array<{ direction: 'up' | 'down' | 'happy'; color: string }> = [
 		{ direction: 'up', color: 'rgba(80, 220, 120, 1)' },
-		{ direction: 'down', color: 'rgba(240, 80, 80, 1)' },
+		{ direction: 'down', color: 'rgba(250, 50, 50, 1)' },
 		{ direction: 'happy', color: 'rgba(255, 210, 80, 1)' }
 	];
 	// let leaveTimer: ReturnType<typeof setTimeout> | undefined;
 	// let renderhover = $state(false);
 </script>
 
-<div class="votebox" role="presentation">
+<div class="votebox" style={style} role="presentation">
 	{#if ishovered}
 		{#each buttons as { direction, color } (direction)}
 			<button
@@ -53,8 +55,12 @@
 		{/each}
 	{:else}
 		{#each buttons as { direction, color } (direction)}
-			{#if Object.keys(message.votestats).includes(direction) && message.votestats[direction].count != 0}
-				<div class="voteiconcounter" style:color>{message.votestats[direction].count}</div>
+			{@const stats = message.votestats[direction]}
+			{@const liked = stats?.liked ?? false}
+			{@const predicted = pendingLikes[direction] ?? liked}
+			{@const count = (stats?.count ?? 0) - Number(liked) + Number(predicted)}
+			{#if count > 0}
+				<div class="voteiconcounter" style:color>{count}</div>
 			{/if}
 		{/each}
 	{/if}

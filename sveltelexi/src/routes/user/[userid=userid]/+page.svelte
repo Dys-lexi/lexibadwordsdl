@@ -42,9 +42,9 @@
 	} else {
 		// console.log("sob here")
 		onMount(() => {
-				Promise.resolve(initial.profile)
+			Promise.resolve(initial.profile)
 				.then((result) => {
-					skellyresults.data =result.data
+					skellyresults.data = result.data;
 					// skellyresults.loading = false;
 					// console.log('yipee');
 				})
@@ -58,7 +58,6 @@
 					// 	.then((result) => {
 					// 	skellyresults.match_ids = [...skellyresults.match_ids,...result.match_ids]
 					// 	skellyresults.loading = false;					console.log('yipee');
-
 					// 	})
 					// 	.catch(() => {
 					// 		Object.assign(skellyresults, { status: 500, loading: false });
@@ -202,9 +201,36 @@
 						alt=""
 					/> -->
 	</a>
-	<a class="externalwebsite loglink" href={skellyresults.data.length? skellyresults.data[0].profileurl : `/user/${account_id}` }
+	<a
+		class="externalwebsite loglink"
+		href={skellyresults.data.length ? skellyresults.data[0].profileurl : `/user/${account_id}`}
 		target="_blank"
+		style="background-color: rgba(26, 109, 255,0.3)"
 		>Steam
+		<!-- <img
+						src={`https://avatars.fastly.steamstatic.com/${personresults.avatar}_full.jpg`}
+						class="bigblurext"
+						alt=""
+					/> -->
+	</a>
+	<a
+		style="background-color: rgba(20, 255, 159,0.3)"
+		class="externalwebsite loglink"
+		href={`https://statlocker.gg/profile/${account_id}/`}
+		target="_blank"
+		>Statlocker
+		<!-- <img
+						src={`https://avatars.fastly.steamstatic.com/${personresults.avatar}_full.jpg`}
+						class="bigblurext"
+						alt=""
+					/> -->
+	</a>
+	<a
+		class="externalwebsite loglink"
+		style="background-color: rgba(250, 68, 84,0.2)"
+		href={`https://deadlock-api.com/tracker/players/${account_id}/`}
+		target="_blank"
+		>Deadlock API
 		<!-- <img
 						src={`https://avatars.fastly.steamstatic.com/${personresults.avatar}_full.jpg`}
 						class="bigblurext"
@@ -219,6 +245,7 @@
 			class:selcetedmatch={selected === i}
 			style={selected === i ? `grid-row-start:${rowoverride}; grid-row-end:${rowoverride}` : ''}
 		>
+			<!-- <div class="datedivide"></div> -->
 			<Matchbanner
 				{match_id}
 				{account_id}
@@ -226,6 +253,22 @@
 				selected={selected === i}
 			/>
 			{#if selected === i && matchthing}
+				<div class="iamwide">
+					<a
+						style="background-color: rgba(20, 255, 150, 0.3); writing-mode: vertical-rl; text-align: center;"
+						class="externalwebsite loglink"
+						href={`https://statlocker.gg/profile/${account_id}/matches/${match_id}`}
+						target="_blank"
+					>
+						Statlocker
+						<!-- <img
+						src={`https://avatars.fastly.steamstatic.com/${personresults.avatar}_full.jpg`}
+						class="bigblurext"
+						alt=""
+					/> -->
+					</a>
+				</div>
+
 				<div class="chatmessageholder">
 					<Iwanttorenderchatmessages {account_id} {match_id} {matchthing} />
 				</div>

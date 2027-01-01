@@ -260,7 +260,7 @@ def vote():
     data = request.get_json()
     now = int(time.time())
     data = {**data,"vote_time":now}
-    print(data)
+    # print(data)
     with lock2: # does this make lucky stall? mhm mhm mhm ipepee no more!
         previous = getpriority(mylovelyratelimitthing,[data["ip"],data["match_id"],data["chat_number"]])
         if previous and  previous["vote_time"] > now - 1800 and previous["cookie"] != data["cookie"]:

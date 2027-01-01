@@ -96,7 +96,7 @@
 	onmouseenter={() => {
 		if (leaveTimer) clearTimeout(leaveTimer);
 		renderhover = true;
-		console.log('yipeee');
+		// console.log('yipeee');
 	}}
 	onmouseleave={() => {
 		leaveTimer = setTimeout(() => {

@@ -145,7 +145,7 @@
 	>
 		<button
 			onclick={async () => {
-				await goto(`/match/${message.match_id}`);
+				// await goto(`/match/${message.match_id}`);
 			}}
 			class="deadlock-chat deadlockbigchat autohider hoverdip"
 			class:allchat={message.all_chat}
@@ -160,7 +160,7 @@
 				/>
 			{/if}
 		</button>
-		<Vote ishovered={hoveredMessageKey === messageKey} {message} />
+		<Vote ishovered={hoveredMessageKey === messageKey} {message} style=""/>
 	</div>
 {/snippet}
 
