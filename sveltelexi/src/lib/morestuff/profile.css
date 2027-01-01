@@ -1,24 +1,36 @@
 .nameholderbad {
-	padding: 10px;
+	/* padding: 10px; */
+	padding-right: 10px;
 	background-color: rgba(255, 255, 255, 0.05);
 	display: flex;
 	align-items: flex-start;
 	height: 90px;
 	gap: 10px;
 	justify-content: flex-start;
-	min-width: fit-content;
+	/* min-width: fit-content; */
+	/* box-sizing: border-box;
+	width: 100%; */
 	position: relative;
 	overflow: hidden;
 	position: relative;
 	border-radius: 5px;
+}
+
+.playedwithholderw > .woag > .nameholderbad{
+		box-sizing: border-box;
+	width: 100%;
+	padding: 0px;
+
 }
 .nameholderbad:hover {
 	background-color: rgba(255, 255, 255, 0.05);
 }
 
 .nonowordavatarholder {
+	margin:10px;
+	margin-right: 0px;
 	position: relative;
-	height: 100%;
+	height: calc(100% - 20px 	);
 	aspect-ratio: 1 / 1;
 	flex: 0 0 auto;
 	min-width: 0;
@@ -99,19 +111,15 @@
 	height: 100%;
 	pointer-events: none;
 }
-
 .profileitems {
-	/* background-color: blue; */
-
-	display: grid;
-	grid-auto-flow: column;
-	grid-auto-columns: fit-content(500px);
-	/* grid-template-columns: repeat(auto-fill,fit-content()) [end]; */
-	grid-template-rows: repeat(3, 1fr);
-	height: 100%;
-	gap: 10px;
-	row-gap: 5px;
-	width: 100%;
+	margin-top: 5px;
+    display: flex;
+    flex-flow: column wrap;
+    align-content: flex-start;
+    align-items: flex-start;
+    height: 100%;
+    gap: 5px 10px;
+    min-width: 0;
 }
 .woag {
 	display: flex;

@@ -61,7 +61,7 @@
 
 
   <svelte:head>
-	<title>LexiDeadlock</title>
+	<title>Deadchat</title>
 
 	  <link rel="icon" href={faviconUrl} />
   </svelte:head>

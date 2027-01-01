@@ -16,8 +16,14 @@
 	async function copylink(steam64: string) {
 		await navigator.clipboard.writeText(`${page.url.origin}/${steam64}`);
 	}
-	let { account_id } = $props();
-	// console.log("e,",account_id)
+
+let {
+    account_id,
+    moredata = []
+}: {
+    account_id: number;
+    moredata?: string[];
+} = $props();	// console.log("e,",account_id)
 	let profilestuff = $derived(
 		pullinfo({ queryparam: account_id, querycolumn: 'account_id', querytable: 'playerdetails' })
 	);
@@ -52,6 +58,8 @@
 						class="nonowordavatar"
 						alt=""
 					/>
+		{:else}
+		player not found :(
 				{/if}
 			{:catch error}
 				could not load profile for {account_id} {error.message}
@@ -124,12 +132,22 @@
 				{#if is(datedMatch, data)}
 					<div class="badwordcounterw">
 						Last seen
-						{new Date(data.unix * 1000).toLocaleDateString()}
+						{new Date(data.unix * 1000).toLocaleDateString( undefined,{
+  weekday: undefined,
+  year: "2-digit",
+  month: "numeric",
+  day: "numeric",
+})}
 					</div>
 				{/if}
 			{:catch error}
 				<!-- could not load profile for {steam64} {error.message} -->
 			{/await}
+			{#each moredata as stuff}
+			<div class="badwordcounterw">
+						{stuff}
+					</div>
+			{/each}
 		</div>
 	</div>
 </div>

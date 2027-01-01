@@ -137,5 +137,11 @@ export type chatmessage = {
       isbad: boolean,
       votestats: Record<'up' | 'down' | 'happy',Votestats>
 }
+export type mutualmatches = {
+    mate_id: number,
+    wins: number,
+    matches_played: number,
+    matches: Array<number>
+}
 
 export type Stats = Record<string,number>

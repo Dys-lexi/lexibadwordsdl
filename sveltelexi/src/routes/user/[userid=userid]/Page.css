@@ -7,6 +7,31 @@
      overflow-anchor: none
 }
 
+.playedwithholderholder{
+	display: flex;
+	flex-direction: column;
+	gap:5px;
+	background-color: rgba(255,255,255,0.01);
+	border-radius: 5px;
+	padding-top:5px;
+	color:#aaa;
+}
+
+.bitsandbobs{
+	display: flex;
+	gap: 5px;
+	align-items: center;
+}
+
+.playedwithholderw{
+	justify-items: stretch ;
+		display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 5px)), 1fr));
+	gap: 10px;
+     overflow:hidden;
+	 /* max-height:90px; */
+}
+
 .match {
 	/* background: #666; */
 	/* padding: 12px 0; */
@@ -380,9 +405,13 @@
 }
 
 .iamwide{
-	display: flex;
-	grid-column-start: 2;
-	grid-column-end: -1;
+	display: grid;
+	height:100%;
+	grid-template-rows: 1fr 1fr;
+	gap: 5px;
+		grid-auto-flow: column dense;
+
+
 }
 
 .chatmessageholder{

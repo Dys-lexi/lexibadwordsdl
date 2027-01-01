@@ -145,7 +145,7 @@
 	>
 		<button
 			onclick={async () => {
-				// await goto(`/match/${message.match_id}`);
+				await goto(`/match/${message.match_id}`);
 			}}
 			class="deadlock-chat deadlockbigchat autohider hoverdip"
 			class:allchat={message.all_chat}

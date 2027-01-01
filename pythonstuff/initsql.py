@@ -372,9 +372,10 @@ def init():
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_shortnames_account_id ON shortnames (account_id);")
     c.execute("ALTER MATERIALIZED VIEW shortnames SET TABLESPACE ssd_indexes")
     c.execute("ALTER INDEX idx_shortnames_account_id SET TABLESPACE ssd_indexes")
-    # c.execute("DROP MATERIALIZED VIEW IF  EXISTS noname ")
+    c.execute("DROP MATERIALIZED VIEW IF  EXISTS playswith ")
     c.execute("CREATE MATERIALIZED VIEW IF NOT EXISTS noname AS SELECT p.account_id, p.personaname, p.avatar, p.profileurl, m.matches AS matchcount FROM players AS p LEFT JOIN playermatchcount AS m ON m.account_id = p.account_id  ORDER BY   m.matches DESC NULLS LAST limit 100")
     # c.execute("DROP INDEX IF EXISTS idx_noname_account_id")
+    # c.execute("CREATE MATERIALIZED VIEW IF NOT EXISTS playswith TABLESPACE ssd_indexes AS SELECT COUNT(*) AS matches, a.account_id AS account_id_1, b.account_id AS account_id_2 FROM playermatches a JOIN playermatches b ON a.match_id = b.match_id AND a.account_id < b.account_id GROUP BY a.account_id, b.account_id HAVING COUNT(*) >= 5")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_noname_account_id ON noname (account_id);")
     # c.execute("""
     #     CREATE MATERIALIZED VIEW IF NOT EXISTS mostrecentmatch AS

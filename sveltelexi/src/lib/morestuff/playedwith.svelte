@@ -1,53 +1,65 @@
 <script lang="ts">
 	import { getprofile, playedwithdetails } from '$lib/remote/data.remote';
-		import type { BadWordsResponse, Userdetails, Badmessage } from '$lib/morestuff/types';
+	import Profile from '$lib/morestuff/profile.svelte';
+	import type {
+		BadWordsResponse,
+		Userdetails,
+		Badmessage,
+		mutualmatches
+	} from '$lib/morestuff/types';
 
+	import { browser } from '$app/environment';
 	import Miniprofile from './miniprofile.svelte';
 	import type { PlayedWithResponse } from './types';
 	import { playedwithResponse } from './config';
-
-	let { personresults, more }: { personresults: Userdetails; more: boolean } = $props();
-
-	let playedwithdata = $state((await playedwithdetails({steam64:'0',more:false})))
-		let loading = $state(true)
-	let errorcode = $state(null)
-		let playedwithreal =  $derived(personresults.steam64 == "00000000000000000" ?  null :  playedwithdetails({steam64:personresults.steam64,more})  );
-$effect(() => {
-
-		Promise.resolve(playedwithreal).then((result) => {
-			if (result === null) {return}
-			playedwithdata = result
-			loading = false
-		}).catch((error) => {errorcode = error});
-	});
+	let showmore = $state(false)
+	let { account_id }: { account_id: number } = $props();
+	const getmutuals = async (account_id: number) => {
+		const data = await Promise.all([
+			fetch(
+				`https://api.deadlock-api.com/v1/players/${account_id}/mate-stats?same_party=false&min_matches_played=5`
+			).then((response) => response.json()),
+			fetch(
+				`https://api.deadlock-api.com/v1/players/${account_id}/mate-stats?same_party=true&min_matches_played=5`
+			).then((response) => response.json())
+		]);
+		const oants = data.flat();
+		let seenalready: Array<number> = [];
+		let returnable: Array<mutualmatches> = [];
+		oants.forEach((thing) => {
+			if (!seenalready.includes(thing.mate_id)) {
+				returnable.push(thing);
+			}
+			seenalready.push(thing.mate_id);
+		});
+		returnable.toSorted((a, b) => a.matches_played -b.matches_played)
+		return returnable
+	};
+	let mutuals = $derived(
+		browser
+			? await getmutuals(account_id)
+			: Array<mutualmatches>(20).fill({
+					mate_id: 0,
+					wins: 0,
+					matches_played: 0,
+					matches: []
+				})
+	);
 </script>
-{#if playedwithdata.playedwithdata.playedwith.length}
-<div class="outlinethingy">
-
-{#if errorcode == null}
-<div class={loading ? "skellyTheskeleton contents"  : "contents"}>
-		{@render playedWithList(playedwithdata.playedwithdata)}
-	</div>
-	{:else}
-failed to load playedwith {errorcode}
-{/if}
+{#if mutuals.length}
+<div class = "playedwithholderholder">
+<div class= "bitsandbobs">People played with <button class="externalwebsite" onclick={() => {showmore = !showmore}}>Show {showmore && "less" || "more"}</button></div>
+	<div class="playedwithholderw" class:skellyTheskeleton={!browser} style={`max-height:${showmore && "auto" || "90px"}`}	 >
+	<!-- {mutuals.length} -->
+	{#each mutuals.slice(0,showmore && Infinity || 20) as mutualdata, i}
+		<Profile
+			account_id={mutualdata.mate_id}
+			moredata={[
+				`${mutualdata.matches_played} mutual game${(mutualdata.matches_played == 1 && '') || 's'}`
+			]}
+		/>
+	{/each}
+	(All common people played with shown)
+</div>
 </div>
 {/if}
-
-
-{#snippet playedWithList(playedwithdata: PlayedWithResponse)}
-	{#if playedwithdata.playedwith.length}
-		<div class="playedwithholderholder">
-			<div class="playedwithinfo">
-				<a class="nonowordtimestamp loglink" href={more ? `/${personresults.steam64}` : `/${personresults.steam64}/playedwith`}>
-					{personresults.currentusername} has played with {playedwithdata.totalplayedwith} people
-				</a>
-			</div>
-			<div class:playedwithholderbig={more} class="playedwithholder">
-				{#each playedwithdata.playedwith as data,index (index)}
-					<Miniprofile {data} biggestplayedwith={playedwithdata.biggestplayedwith} />
-				{/each}
-			</div>
-		</div>
-	{/if}
-{/snippet}

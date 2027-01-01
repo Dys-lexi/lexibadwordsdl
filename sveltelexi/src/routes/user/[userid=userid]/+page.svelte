@@ -3,6 +3,8 @@
 	// import {}
 	import './Pageold.css';
 	import './Page.css';
+		import Playedwith from '$lib/morestuff/playedwith.svelte';
+
 	import Profile from '$lib/morestuff/profile.svelte';
 	import Matchbanner from '$lib/morestuff/matchbanner.svelte';
 	import Iwanttorenderchatmessages from '$lib/morestuff/iwanttorenderchatmessages.svelte';
@@ -31,6 +33,16 @@
 	const initial = untrack(() => data);
 	let selected = $state<number | null>(null);
 	let matchGrid: HTMLDivElement;
+	const getbuild = async(match_id:number) => {
+		try {
+		const metadata = await fetch (`https://api.deadlock-api.com/v1/matches/${match_id}/metadata`)
+		return (await metadata.json()).hero_build_ids[account_id]
+		}
+		catch 
+		{}
+		return 0
+		
+	}
 	if (!initial.promise) {
 		// console.log("woa here")
 		// console.log(initial)
@@ -205,7 +217,7 @@
 		class="externalwebsite loglink"
 		href={skellyresults.data.length ? skellyresults.data[0].profileurl : `/user/${account_id}`}
 		target="_blank"
-		style="background-color: rgba(26, 109, 255,0.3)"
+		style="background-color: rgba(26, 109, 255,0.2)"
 		>Steam
 		<!-- <img
 						src={`https://avatars.fastly.steamstatic.com/${personresults.avatar}_full.jpg`}
@@ -214,7 +226,7 @@
 					/> -->
 	</a>
 	<a
-		style="background-color: rgba(20, 255, 159,0.3)"
+		style="background-color: rgba(20, 255, 159,0.2)"
 		class="externalwebsite loglink"
 		href={`https://statlocker.gg/profile/${account_id}/`}
 		target="_blank"
@@ -238,6 +250,7 @@
 					/> -->
 	</a>
 </div>
+<Playedwith {account_id}/>
 <div class="matchholder" bind:this={matchGrid}>
 	{#each skellyresults.match_ids.slice(0, shouldshow) as match_id, i}
 		<div
@@ -254,13 +267,40 @@
 			/>
 			{#if selected === i && matchthing}
 				<div class="iamwide">
+				<a
+						// style=" writing-mode: vertical-rl; text-align: center;"
+						class="externalwebsite loglink"
+						href={`	/match/${match_id}`}
+						// target="_blank"
+					>
+						Match view
+						<!-- <img
+						src={`https://avatars.fastly.steamstatic.com/${personresults.avatar}_full.jpg`}
+						class="bigblurext"
+						alt=""
+					/> -->
+					</a>
 					<a
-						style="background-color: rgba(20, 255, 150, 0.3); writing-mode: vertical-rl; text-align: center;"
+						style="background-color: rgba(20, 255, 150, 0.2);"
 						class="externalwebsite loglink"
 						href={`https://statlocker.gg/profile/${account_id}/matches/${match_id}`}
 						target="_blank"
 					>
 						Statlocker
+						<!-- <img
+						src={`https://avatars.fastly.steamstatic.com/${personresults.avatar}_full.jpg`}
+						class="bigblurext"
+						alt=""
+					/> -->
+					</a>
+					
+						<a
+						style="background-color: rgba(255, 200, 50, 0.2);"
+						class="externalwebsite loglink"
+						href={`	https://buildlocker.gg/builds/build/${await getbuild(match_id)}`}
+						target="_blank"
+					>
+						Buildlocker
 						<!-- <img
 						src={`https://avatars.fastly.steamstatic.com/${personresults.avatar}_full.jpg`}
 						class="bigblurext"
