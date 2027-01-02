@@ -33,6 +33,7 @@ with querywrapper() as query:
 
         
 def getbrokengames(donotuse = []):
+    time.sleep(1)
     with querywrapper() as query:
         print("pulling broken rows")
         query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s)",(int(time.time())-3600*6,donotuse))
@@ -40,6 +41,7 @@ def getbrokengames(donotuse = []):
         return list(map(lambda x: x[0],query.fetchall()))
 
 def getrealybrokengames(donotuse = []):
+    time.sleep(1)
     with querywrapper() as query:
         print("pulling realy broken rows")
         query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s) ORDER BY retrycount  ASC NULLS FIRST, unix NULLS FIRST, match_id LIMIT 10000",(int(time.time())-3600*6,donotuse))
@@ -47,6 +49,7 @@ def getrealybrokengames(donotuse = []):
         return list(map(lambda x: x[0],query.fetchall()))
 
 def getmissingmatchids(donotuse=()):
+    time.sleep(1)
     print("pulling missing match_ids")
     cutoff = int(time.time()) - 2 * 24 * 3600
     with querywrapper() as query:
@@ -61,8 +64,7 @@ def getmissingmatchids(donotuse=()):
                     WHERE duration_s IS NOT NULL AND unix < %s
                 )
             ) AS neighbors
-            WHERE next_id > match_id + 1
-            ORDER BY match_id
+            WHERE next_id > match_id + 1 LIMIT 10000
         """, (cutoff,))
         gaps = query.fetchall()
     excluded = set(donotuse)
@@ -74,12 +76,34 @@ def getmissingmatchids(donotuse=()):
         if missing_id not in excluded
     ]
 
+def wrapper(func,*stuff):
+    return func, func(*stuff)
+
+def padoutthegames():
+    funcs = (getbrokengames,getrealybrokengames,getmissingmatchids)
+    with ThreadPoolExecutor(max_workers=100) as executor:
+        brokengetter = set(map(lambda x: executor.submit(wrapper,x),funcs))
+        yield
+        while True:
+            done, brokengetter = wait(brokengetter, timeout=0, return_when=FIRST_COMPLETED) 
+            if done:
+                for thing in map(lambda x: x.result(),done):
+                    brokengetter.add(executor.submit(wrapper,thing[0]))
+                    yield from thing[1]
+            else:
+                yield
+        
+
+
 
 def getnewgames():
     print("here")
-    brokengetter = ThreadPoolExecutor(max_workers=1)
-    future = brokengetter.submit(random.choice((getrealybrokengames,)))
+    # brokengetter = ThreadPoolExecutor(max_workers=1)
+    # future = brokengetter.submit(random.choice((getrealybrokengames,)))
+    paddingfuncs = padoutthegames()
+    next(paddingfuncs)
     response = None
+    print("Here2")
     while True:
         # if nothing finished in brokengetter, do nothing
         # elsewise, get the returnvalue, and submit another getbrokengames()
@@ -121,16 +145,13 @@ def getnewgames():
         # print("pulled matches")
 
 #        yield list(map(lambda x: x["match_id"],r.json()))
-        if future.done():
-            broken = future.result()
-            print("adding",len(broken),"broken games")
-            response = [*broken,*response]
-            future = brokengetter.submit(random.choice((getrealybrokengames,)),response)
+        padding = len(response)
+        response = [*response,*list(filter(lambda x: x,itertools.islice(paddingfuncs,10000-len(response))))]
         # response = [*(random.choice((getrealybrokengames,getbrokengames))()),*response]
         demos =  iwanttoparsealotofmatchids(response)
         response = list(map(lambda x: x in demos and (x,demos[x]) or x , response))
         # random.shuffle(response) # kind of a bad idea, but it'll make parsing faster, as there will no longer be 10k broken in a row
-        print("got matches in",f"{time.time() - now:.3f}")
+        print("got matches in",f"{time.time() - now:.3f}, doing {padding} new matches")
         callback("loadinggamesdone",len(response),True)
         with ThreadPoolExecutor(max_workers=100) as executor:
             games = (executor.submit(makegamebetterwrapper, game) for game in response)
