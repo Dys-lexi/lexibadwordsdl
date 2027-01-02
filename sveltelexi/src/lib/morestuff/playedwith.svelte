@@ -33,8 +33,7 @@
 			}
 			seenalready.push(thing.mate_id);
 		});
-		returnable.toSorted((a, b) => a.matches_played -b.matches_played)
-		return returnable
+		return returnable.toSorted((a, b) => b.matches_played - a.matches_played);
 	};
 	let mutuals = $derived(
 		browser
