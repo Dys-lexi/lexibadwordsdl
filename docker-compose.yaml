@@ -158,6 +158,41 @@ services:
     # env_file:
       # - ./.env
     restart: unless-stopped
+  update2:
+    tty: true
+    environment:
+      STATUS_SVG_PATH: /var/lib/demo-status/status.svg
+    logging:
+      driver: json-file
+      options:
+        mode: "non-blocking"
+        max-buffer-size: "4m"
+        max-size: "10m"
+    build:
+      context: ./pythonstuff
+      dockerfile: ./dockerfile
+    depends_on:
+        postgres:
+          condition: service_started
+    volumes:
+      # - ./fonts:/app/fonts:ro
+      # - ./search.py:/app/search.py:ro
+      # - ./tempurature.py:/app/tempurature.py:ro
+      - ./pythonstuff/flippedcoord.py:/app/test_api.py:ro
+      - ./pythonstuff/initsql.py:/app/initsql.py:ro
+      - ./pythonstuff/tokens.txt:/app/tokens.txt
+      - ./pythonstuff/duckdbtest.py:/app/duckdbtest.py:ro
+      # - ./pythonstuff/.env:/app/.env
+      - ./pythonstuff/richlexi.py:/app/richlexi.py:ro
+      - /mnt/bigdrives/demo-status:/var/lib/demo-status
+      # - ./pythonstuff/statscache.json:/app/statscache.json:rw
+      # - ./slurcloud.py:/app/slurcloud.py:ro
+      # - ./chatfilters:/app/chatfilters:ro
+      # - ./wordcloud:/app/wordcloud:ro
+    # env_file:
+      # - ./.env
+    restart: unless-stopped
+
   backend:
     build:
       context: ./pythonstuff

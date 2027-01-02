@@ -27,13 +27,13 @@
 		matchthing: matchdata;
 	} = $props();
 	// let match = $state<matchdata | null>(defaultmatch);
-	const request = $derived.by(() => {
-		return pullinfo({
-			queryparam: match_id,
-			querycolumn: 'match_id',
-			querytable: 'chatmessages'
-		});
-	});
+	// const request = $derived.by(() => {
+	// 	return pullinfo({
+	// 		queryparam: match_id,
+	// 		querycolumn: 'match_id',
+	// 		querytable: 'chatmessages'
+	// 	});
+	// });
 
 	// console.log(matchthing)
 	// const match = $derived.by(() => {

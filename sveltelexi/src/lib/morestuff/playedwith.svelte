@@ -7,6 +7,7 @@
 		Badmessage,
 		mutualmatches
 	} from '$lib/morestuff/types';
+	
 
 	import { browser } from '$app/environment';
 	import Miniprofile from './miniprofile.svelte';
@@ -49,14 +50,15 @@
 {#if mutuals.length}
 <div class = "playedwithholderholder">
 <div class= "bitsandbobs">People played with <button class="externalwebsite" onclick={() => {showmore = !showmore}}>Show {showmore && "less" || "more"}</button></div>
-	<div class="playedwithholderw" class:skellyTheskeleton={!browser} style={`max-height:${showmore && "auto" || "90px"}`}	 >
+	<div class="playedwithholderw" class:skellyTheskeleton={!browser} style={`max-height:${showmore && "auto" || "60px"}`}	 >
 	<!-- {mutuals.length} -->
 	{#each mutuals.slice(0,showmore && Infinity || 20) as mutualdata, i}
-		<Profile
+		<Miniprofile
 			account_id={mutualdata.mate_id}
 			moredata={[
 				`${mutualdata.matches_played} mutual game${(mutualdata.matches_played == 1 && '') || 's'}`
 			]}
+			winrate = {mutualdata.wins/mutualdata.matches_played}
 		/>
 	{/each}
 	(All common people played with shown)

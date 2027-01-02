@@ -35,6 +35,14 @@ def toaccountid(steamid):
     except: 
         if escaped.isdigit():
             return (toaccountid(76561197960265728+int(escaped)))
+
+def tomatchid(match_id_mabie):
+    if not match_id_mabie.isdigit():
+        return False
+    with querywrapper() as query:
+        query.execute("SELECT match_id FROM match WHERE match_id = %s",(match_id_mabie,))
+        output = query.fetchone()
+        return bool(output and output[0])
 # print(Converter.to_steamID3(76561198988695461))
 # print(toaccountid(1028429733+76561197960265728 ))
 # print(toaccountid(1028429733 ))
@@ -50,56 +58,60 @@ def searchforplayer(name,limit=100,offset=0,strict=False):
     limit = int(limit)
     offset = int(offset)
     output = None
-    selectstring = "SELECT p.account_id, p.personaname, p.avatar, p.profileurl, m.matches AS matchcount FROM players AS p LEFT JOIN playermatchcount AS m ON m.account_id = p.account_id"  
-    if not name and not output:
-        with querywrapper() as query:
-            query.execute(f"SELECT * FROM noname ORDER BY matchcount DESC LIMIT %s",(limit,))
-            output = list(query.fetchall())
-    if len(name) <= 2 and not output:
-        with querywrapper() as query:
-            
-            query.execute("SELECT l.account_id, l.personaname, p.avatar, p.profileurl, l.matches AS matchcount FROM shortnames AS l   LEFT JOIN players AS p ON l.account_id = p.account_id WHERE l.personaname ILIKE %s  ORDER BY l.personaname ILIKE %s DESC, l.matches DESC LIMIT %s",(f"{name}%",name,limit) )
-            output = list(query.fetchall())
-        # print(f"{name} {time.time() - now:.3f}")
-        # return list(map(lambda x: ({"account_id":x[0],"personaname":x[1],"avatar":x[2],"profileurl":x[3],"match_count":x[4]}),output))
-        # return []
+    with ThreadPoolExecutor() as runner:
+        future = runner.submit(tomatchid,name)
+        selectstring = "SELECT p.account_id, p.personaname, p.avatar, p.profileurl, m.matches AS matchcount FROM players AS p LEFT JOIN playermatchcount AS m ON m.account_id = p.account_id"  
+        if not name and not output:
+            with querywrapper() as query:
+                query.execute(f"SELECT * FROM noname ORDER BY matchcount DESC LIMIT %s",(limit,))
+                output = list(query.fetchall())
+        if len(name) <= 2 and not output:
+            with querywrapper() as query:
+                
+                query.execute("SELECT l.account_id, l.personaname, p.avatar, p.profileurl, l.matches AS matchcount FROM shortnames AS l   LEFT JOIN players AS p ON l.account_id = p.account_id WHERE l.personaname ILIKE %s  ORDER BY l.personaname ILIKE %s DESC, l.matches DESC LIMIT %s",(f"{name}%",name,limit) )
+                output = list(query.fetchall())
+            # print(f"{name} {time.time() - now:.3f}")
+            # return list(map(lambda x: ({"account_id":x[0],"personaname":x[1],"avatar":x[2],"profileurl":x[3],"match_count":x[4]}),output))
+            # return []
 
-    if not (accountid := toaccountid(name)) and len(name.rsplit("id/")) == 2 and not strict and not output:
-        with querywrapper() as query:
-            print(f"{name.rsplit("id/",1)[1].replace("/","")}")
-            query.execute(f"{selectstring} WHERE p.profileurl LIKE %s",(f"https://steamcommunity.com/id/{name.rsplit("id/",1)[1].replace("/","")}/",))
-            output = query.fetchone()
-            # print("here1",output)
-    elif accountid or strict and not output:
-        with querywrapper() as query: 
-            query.execute(f"{selectstring} WHERE p.account_id = %s",(accountid,))
-            
-            output = query.fetchone()   
-            # print("HERE")
-            # if not output:
-            #     output = (0,"Unknown","fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb","https://store.steampowered.com/",[])
-    # else: output = None
-    if output:
-        output = [output] if type(output) != list else output
-    else:
+        if not (accountid := toaccountid(name)) and len(name.rsplit("id/")) == 2 and not strict and not output:
+            with querywrapper() as query:
+                print(f"{name.rsplit("id/",1)[1].replace("/","")}")
+                query.execute(f"{selectstring} WHERE p.profileurl LIKE %s",(f"https://steamcommunity.com/id/{name.rsplit("id/",1)[1].replace("/","")}/",))
+                output = query.fetchone()
+                # print("here1",output)
+        elif accountid or strict and not output:
+            with querywrapper() as query: 
+                query.execute(f"{selectstring} WHERE p.account_id = %s",(accountid,))
+                
+                output = query.fetchone()   
+                # print("HERE")
+                # if not output:
+                #     output = (0,"Unknown","fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb","https://store.steampowered.com/",[])
+        # else: output = None
+        if output:
+            output = [output] if type(output) != list else output
+        else:
 
-        with querywrapper() as query:
-            # print("here")
-            # query.execute(f"EXPLAIN ANALYZE {selectstring} WHERE p.personaname ILIKE %s ORDER BY m.matches DESC, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", limit, offset))
-            # name = f"{(name).replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}"
-            # print(f"{name!r} before SELECT: {time.time() - now:.3f}s")
-            # query.execute(f"SET track_io_timing = on; EXPLAIN  (ANALYZE, BUFFERS, SETTINGS) {selectstring} WHERE p.personaname ILIKE %s ORDER BY p.personaname ILIKE %s DESC,  m.matches DESC NULLS LAST, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", name,limit, offset))
+            with querywrapper() as query:
+                # print("here")
+                # query.execute(f"EXPLAIN ANALYZE {selectstring} WHERE p.personaname ILIKE %s ORDER BY m.matches DESC, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", limit, offset))
+                # name = f"{(name).replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}"
+                # print(f"{name!r} before SELECT: {time.time() - now:.3f}s")
+                # query.execute(f"SET track_io_timing = on; EXPLAIN  (ANALYZE, BUFFERS, SETTINGS) {selectstring} WHERE p.personaname ILIKE %s ORDER BY p.personaname ILIKE %s DESC,  m.matches DESC NULLS LAST, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", name,limit, offset))
 
-            # print("meow","\n".join(list(map(str,query.fetchall()))))
-            query.execute(f"{selectstring} WHERE p.personaname ILIKE %s ORDER BY p.personaname ILIKE %s DESC,  m.matches DESC NULLS LAST, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", name,limit, offset))
-            # print(f"{name!r} after SELECT: {time.time() - now:.3f}s")            
-            output = query.fetchall()
-            
+                # print("meow","\n".join(list(map(str,query.fetchall()))))
+                query.execute(f"{selectstring} WHERE p.personaname ILIKE %s ORDER BY p.personaname ILIKE %s DESC,  m.matches DESC NULLS LAST, LENGTH(p.personaname) LIMIT %s OFFSET %s", (f"%{name}%", name,limit, offset))
+                # print(f"{name!r} after SELECT: {time.time() - now:.3f}s")            
+                output = query.fetchall()
+                
 
-            # query.execute(f"{selectstring} WHERE p.personaname ILIKE %s LIMIT %s OFFSET %s",(f"%{(name).replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}%",limit,offset))
-            # plan = "\n".join(row[0] for row in query.fetchall())
-            # print(plan)
-    print(f"{name} {time.time() - now:.3f}")
+                # query.execute(f"{selectstring} WHERE p.personaname ILIKE %s LIMIT %s OFFSET %s",(f"%{(name).replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}%",limit,offset))
+                # plan = "\n".join(row[0] for row in query.fetchall())
+                # print(plan)
+        print(f"{name} {time.time() - now:.3f}")
+        if future.result() and not offset:
+            output.append((0,"Deadlock Match Found!","","",name))
     return list(map(lambda x: ({"account_id":x[0],"personaname":x[1],"avatar":x[2],"profileurl":x[3],"match_count":x[4]}),output))
 
 # print(searchforplayer("[U:1:1028429733]"))
@@ -335,7 +347,7 @@ def chatmessage():
     # return Response(yeilder(), mimetype="application/x-ndjson")
     # print(list(gething("chat",str(id),column).keys()))
     # print("eeeeeee")
-    # print("w",gething("chat",str(id),column))
+    # print("w",gething("chat",str(id),column).get(id,[]))
     return gething("chat",str(id),column).get(id,[])
 
 def getnextlucky():

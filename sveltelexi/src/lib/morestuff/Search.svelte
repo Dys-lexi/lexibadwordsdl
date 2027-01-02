@@ -71,6 +71,10 @@
 			console.log("wqidjwqidwq")
 			return;
 		}e.preventDefault();
+		if (id === "0"){
+					await goto(`/match/${matches[0].match_count}`);
+
+		}
 		inputRef?.blur();
 		// console.log(id,"weewqewq",matches[0])
 		await goto(`/user/${id.trim()}`);
@@ -124,7 +128,7 @@
 					autocomplete="off"
 					name="user"
 					class={classNameinput}
-					placeholder="Enter somones profile link, Steamid or Name"
+					placeholder="Enter somones profile link, Steamid or Name, OR a match id!"
 					onfocus={(e) => {
 						focused();
 						e.currentTarget.select();
@@ -161,6 +165,7 @@ await goto(`/user/${luckysteam64}`)
 				<div class="searchsuggestionholder">
 					<!-- {#if matches.length} -->
 					{#each matches as value, index (index)}
+						{#if value.account_id}
 						<button
 							type="button"
 							class="suggestion{!index ? ' importantsuggestion' : ''}"
@@ -178,6 +183,25 @@ await goto(`/user/${luckysteam64}`)
 									>{value['match_count'] == 1 ? '1 match' : `${value['match_count']} matches`}</span
 								>{/if}
 						</button>
+						{:else}
+							<button
+							type="button"
+							class="suggestion{!index ? ' importantsuggestion' : ''}"
+							onclick={async () => await goto(`/match/${value.match_count}`)}
+						>
+							<img
+								style="height: 100%"
+								src={`https://cdn.deadlock.wiki/Deadlock_logo_icon_new.png`}
+								alt=""
+							/>
+							<div class="suggestionname">
+								{value['personaname']}
+							</div>
+							{#if value['match_count'] != 0}<span class="logcounter"
+									>{value['match_count'] == 1 ? '1 match' : `${value['match_count']} match id`}</span
+								>{/if}
+						</button>
+						{/if}
 					{/each}
 					{#if matches.length}
 						<!-- <div class="notice">Log counts are only for usernames that match the search</div> -->

@@ -16,12 +16,12 @@
 	border-radius: 5px;
 }
 
-.playedwithholderw > .woag > .nameholderbad{
+/* .playedwithholderw > .woag > .nameholderbad{
 		box-sizing: border-box;
 	width: 100%;
 	padding: 0px;
 
-}
+} */
 .nameholderbad:hover {
 	background-color: rgba(255, 255, 255, 0.05);
 }
@@ -118,7 +118,7 @@
     align-content: flex-start;
     align-items: flex-start;
     height: 100%;
-    gap: 5px 10px;
+    gap: 2px 2px;
     min-width: 0;
 }
 .woag {
@@ -187,7 +187,8 @@
 	text-decoration: none;
 	border-width: 1px;
 	border-style: solid;
-	overflow: hidden;
+	/* overflow: hidden; */
+	height:60px;
 	border-color: rgba(255, 255, 255, 0.05);
 	align-self: start;
 	border-radius: 5px;
@@ -208,7 +209,7 @@
 .playedwithbad {
 	height: 100%;
 
-	background-color: rgba(0, 0, 0, 1) !important;
+	background-color: rgba(255, 50, 50, 1) !important;
 	border-radius: 0px !important;
 	/* box-shadow: none !important; */
 }

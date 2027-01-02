@@ -5,7 +5,18 @@
 	import VirtualGroup from '$lib/morestuff/virtualgroup.svelte';
 	import Vote from '$lib/morestuff/vote.svelte';
 	import '$lib/morestuff/chat-message.css';
+	import { onMount, tick, untrack } from 'svelte';
+
+		import type {  Playerdeadlock } from '$lib/morestuff/types';
+
 	import '../Page.css';
+		const skellyresults = $state({
+		match_ids: [] as number[],
+		actualmatches: [] as Record<number, number>,
+		loading: true,
+		status: 570,
+		data: [] as Playerdeadlock[]
+	});
 	import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
 	import Mosaic from '$lib/morestuff/moasicmessage.svelte';
 	import Profile from '$lib/morestuff/profile.svelte';
@@ -22,6 +33,20 @@
 	// import type { matchdata, Playerdeadlock } from '$lib/morestuff/types';
 	// import InfiniteLoading, { type StateChanger } from 'svelte-infinite-loading';
 	import { createSubscriber } from 'svelte/reactivity';
+		import type { PageData } from './$types';
+
+		let { data }: { data: PageData } = $props();
+			const initial = untrack(() => data);
+
+if (!initial.promise) {
+		// console.log("woa here")
+		// console.log(initial)
+		Object.assign(skellyresults, initial.match_ids, initial.profile, { loading: false });
+		// console.log(skellyresults);
+		// skellyresults = $derived({...skellyresults,loading:false})
+		// console.log(skellyresults)
+		// console.log(initial)
+	}
 	// let rowoverride = $state(0);
 	// import { search } from '$lib/remote/data.remote';
 	// let person = await(search({name:page.params.userid??= "",querycount:10,strict:true}))
@@ -145,7 +170,7 @@
 	>
 		<button
 			onclick={async () => {
-				await goto(`/match/${message.match_id}`);
+				await goto(`/match/${message.match_id}?account_id=${account_id}`);
 			}}
 			class="deadlock-chat deadlockbigchat autohider hoverdip"
 			class:allchat={message.all_chat}
@@ -213,3 +238,44 @@
 	<h1>Loading</h1>
 {/if}
 <div style="height:500px;"></div>
+
+
+<svelte:head>
+	{#if skellyresults.status == 200}
+		<meta
+			property="og:title"
+			content={`Deadlock messages for ${skellyresults.data[0].personaname}`}
+		/>
+		<meta
+			name="twitter:title"
+			content={`Deadlock messages for ${skellyresults.data[0].personaname}`}
+		/>
+		<meta
+			name="description"
+			content={`${skellyresults.data[0].personaname} has ${skellyresults.match_ids.length || 'no'} logged match${!(skellyresults.match_ids.length - 1) ? '' : 'es'}`}
+		/>
+		<meta
+			name="og:description"
+			content={`${skellyresults.data[0].personaname} has ${skellyresults.match_ids.length || 'no'} logged match${!(skellyresults.match_ids.length - 1) ? '' : 'es'}`}
+		/>
+		<meta
+			name="twitter:description"
+			content={`${skellyresults.data[0].personaname} has ${skellyresults.match_ids.length || 'no'} logged match${!(skellyresults.match_ids.length - 1) ? '' : 'es'}`}
+		/>
+		<meta
+			property="og:image"
+			content={(skellyresults.data[0].avatar &&
+				`https://avatars.fastly.steamstatic.com/${skellyresults.data[0].avatar}_full.jpg`) ||
+				`https://avatars.fastly.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg`}
+		/>
+		<meta
+			name="twitter:image"
+			content={(skellyresults.data[0].avatar &&
+				`https://avatars.fastly.steamstatic.com/${skellyresults.data[0].avatar}_full.jpg`) ||
+				`https://avatars.fastly.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg`}
+		/>
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={page.url.href} />
+	{/if}
+</svelte:head>

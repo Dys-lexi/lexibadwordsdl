@@ -78,7 +78,7 @@ def getmissingmatchids(donotuse=()):
 def getnewgames():
     print("here")
     brokengetter = ThreadPoolExecutor(max_workers=1)
-    future = brokengetter.submit(random.choice((getrealybrokengames,getmissingmatchids)))
+    future = brokengetter.submit(random.choice((getrealybrokengames,)))
     response = None
     while True:
         # if nothing finished in brokengetter, do nothing
@@ -125,7 +125,7 @@ def getnewgames():
             broken = future.result()
             print("adding",len(broken),"broken games")
             response = [*broken,*response]
-            future = brokengetter.submit(random.choice((getrealybrokengames,getmissingmatchids)),response)
+            future = brokengetter.submit(random.choice((getrealybrokengames,)),response)
         # response = [*(random.choice((getrealybrokengames,getbrokengames))()),*response]
         demos =  iwanttoparsealotofmatchids(response)
         response = list(map(lambda x: x in demos and (x,demos[x]) or x , response))

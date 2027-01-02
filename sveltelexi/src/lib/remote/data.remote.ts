@@ -420,3 +420,33 @@ export const pullinfo = query(
 		return { data: output, status };
 	}
 );
+
+
+export const metadata = query(
+		 v.number(),
+	
+	async (match_id) => {
+		// console.log("meow",data.querytable)
+		let status = 500;
+		let output = {}
+		try {
+			const response = await fetch(`https://api.deadlock-api.com/v1/matches/${match_id}/metadata`, {
+				method: 'GET',
+				// body: JSON.stringify({ [data.querycolumn]: data.queryparam }),
+				headers: { 'Content-Type': 'application/json' }
+			});
+
+			status = response.status;
+			if (response.ok) {
+				let stuff = await response.json();
+				output = stuff;
+			} else {
+				return { data: {}, status };
+			}
+		} catch {
+			return { data: {}, status };
+		}
+		// console.log("here")
+		return { data: output, status };
+	}
+);

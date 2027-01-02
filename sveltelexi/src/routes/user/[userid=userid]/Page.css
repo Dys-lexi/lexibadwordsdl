@@ -26,7 +26,7 @@
 .playedwithholderw{
 	justify-items: stretch ;
 		display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 5px)), 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 5px)), 1fr));
 	gap: 10px;
      overflow:hidden;
 	 /* max-height:90px; */
@@ -157,11 +157,11 @@
 
 .hoverdip:hover{
 	filter:brightness(1.05);
-	transform:translate(0px,-1px);
+	transform:translate(0px,-1px) !important;
 	/* box-shadow: 0px 2px 0px 0px red; */
 }
 .hoverdip:active{
-	transform: translate(0px,1px);
+	transform: translate(0px,1px) !important;
 	filter:brightness(0.95)
 }
 

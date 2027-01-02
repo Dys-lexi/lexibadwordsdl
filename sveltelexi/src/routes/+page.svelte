@@ -88,6 +88,7 @@
 	</div>
 	{/if}
 	<div class="statsname" style = "font-size:small">	Word list taken from apex server script leak</div>
+	<div class="statsname" style = "font-size:small">	I only have matches till some point in november, because downloading demos is realy, realy hard</div>
 
 	<!-- <div class="whomadethisshowthingy">
 		Support on

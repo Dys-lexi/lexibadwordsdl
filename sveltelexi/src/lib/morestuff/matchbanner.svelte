@@ -101,7 +101,7 @@
 	onmouseleave={() => {
 		leaveTimer = setTimeout(() => {
 			renderhover = false;
-		}, 10);
+		}, 100);
 	}}
 	onclick={(event) => onclick?.(event, match)}
 	class={`CitadelMatchHistoryBlockLarge ${match_id && match && match.unix ? '' : 'skellyTheskeleton'}`}

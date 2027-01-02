@@ -4,7 +4,6 @@
 	import './Pageold.css';
 	import './Page.css';
 		import Playedwith from '$lib/morestuff/playedwith.svelte';
-
 	import Profile from '$lib/morestuff/profile.svelte';
 	import Matchbanner from '$lib/morestuff/matchbanner.svelte';
 	import Iwanttorenderchatmessages from '$lib/morestuff/iwanttorenderchatmessages.svelte';
@@ -215,7 +214,7 @@
 	</a>
 	<a
 		class="externalwebsite loglink"
-		href={skellyresults.data.length ? skellyresults.data[0].profileurl : `/user/${account_id}`}
+		href={skellyresults.data.length ? skellyresults.data[0].profileurl : `https://steamcommunity.com/profiles/${BigInt(account_id) + 76561197960265728n}`}
 		target="_blank"
 		style="background-color: rgba(26, 109, 255,0.2)"
 		>Steam
@@ -251,6 +250,8 @@
 	</a>
 </div>
 <Playedwith {account_id}/>
+<div class = "playedwithholderholder">
+Matches
 <div class="matchholder" bind:this={matchGrid}>
 	{#each skellyresults.match_ids.slice(0, shouldshow) as match_id, i}
 		<div
@@ -270,7 +271,7 @@
 				<a
 						// style=" writing-mode: vertical-rl; text-align: center;"
 						class="externalwebsite loglink"
-						href={`	/match/${match_id}`}
+						href={`	/match/${match_id}?account_id=${account_id}`}
 						// target="_blank"
 					>
 						Match view
@@ -300,7 +301,7 @@
 						href={`	https://buildlocker.gg/builds/build/${await getbuild(match_id)}`}
 						target="_blank"
 					>
-						Buildlocker
+						Buildlock
 						<!-- <img
 						src={`https://avatars.fastly.steamstatic.com/${personresults.avatar}_full.jpg`}
 						class="bigblurext"
@@ -315,6 +316,7 @@
 			{/if}
 		</div>
 	{/each}
+</div>
 </div>
 <!-- {#if initial.promise && !resetpls}
 	<div role="status">Fetching matches</div>
