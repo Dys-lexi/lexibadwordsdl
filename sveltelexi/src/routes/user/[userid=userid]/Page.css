@@ -155,6 +155,11 @@
   content-visibility: auto;
 } */
 
+/* .matchholder{
+	display: flex;
+	flex-wrap: wrap;
+} */
+
 .hoverdip:hover{
 	filter:brightness(1.05);
 	transform:translate(0px,-1px) !important;
@@ -290,9 +295,39 @@
     drop-shadow(1px 0 0 #CB810C)
     drop-shadow(-1px 0 0 #CB810C)
     drop-shadow(0 1px 0 #CB810C)
-    drop-shadow(0 -1px 0 #CB810C);
+    drop-shadow(0 -1px 0 #CB810C) !important;
+	/* background-color: red !important; */
 
 }
+/* .prettydropshadowarch > .hero-box > .card > .card-fill > .hero-portrait{
+	  filter:
+    drop-shadow(1px 0 0 #CB810C)
+    drop-shadow(-1px 0 0 #CB810C)
+    drop-shadow(0 1px 0 #CB810C)
+    drop-shadow(0 -1px 0 #CB810C);
+} */
+.teampcompmatchview{
+	width:100%;
+	display: flex;
+	flex-direction: column;
+	gap:10px
+}
+.flexstuffforteams{
+	/* display: grid; */
+	/* grid-template-columns: repeat(auto-fill, minmax(min(300px, calc(50% - 5px)), 1fr)); */
+	/* grid-template-rows: repeat(100px); */
+	gap: 0px 5px;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+
+}
+.teamcomphoverandwhatnot{
+	display: flex;
+	height:100%;
+	max-width: fit-content;
+}
+
 .match-stat {
 	display: relative;
 	/* place-items: center; */
@@ -480,6 +515,24 @@
 @keyframes expand-grid {
     from { max-height: 0; }
     to   { max-height: 500px; }
+}
+.Igetbigger{
+	 animation: expand-sideways 0.2s ease-in-out !important;
+	 overflow-x:hidden;
+	 max-height: 100%
+}
+.Igetbigger > .woag > .nameholderbad {
+	/* height:100% !important */
+	height:100px;
+	   /* box-sizing: border-box; */
+}
+/* .Igetbigger > .woag >  { */
+	/* height:100% !important */
+	   /* box-sizing: border-box; */
+/* } */
+@keyframes expand-sideways {
+    from { max-width: 0px; }
+    to   { max-width: 1000px; }
 }
 .wowiearchmotherlogohiddneking{
 	filter: brightness(0.5) sepia(0.05) saturate(100);

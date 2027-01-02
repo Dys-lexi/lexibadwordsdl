@@ -87,6 +87,10 @@
 	const date = $derived(match?.unix ? new Date(match.unix * 1000) : undefined);
 </script>
 
+<script module lang="ts">
+    export { teamcomp };
+</script>
+
 {#if renderhover}
 	<Hover>{@render teamcomp(match ?? defaultmatch, player?.team ?? 2 ,account_id)}</Hover>
 {/if}
@@ -178,9 +182,9 @@
 
 	{#each teams.toSorted((a, b) => a  === team ? -1 : 1) as i,x}
 		
-			{#each Object.entries(match.players).toSorted((a, b) => parseInt(a[0])  === account_id ? -1 : 1) as player, j}
-				{#if player[1].team === i}
-					 <dl-hero-minimap-icon hero-id={player[1].class_id ?? 2} no-hover-scale={true} class={player[1].team == 2 ?"prettydropshadowblue" : "prettydropshadowarch"} style={`grid-row:${x+1} / span 1`}> </dl-hero-minimap-icon>
+			{#each Object.entries(match.players).toSorted((a, b) => parseInt(a[0])  === account_id ? -1 : 1) as dqdq, j}
+				{#if dqdq[1].team === i}
+					 <dl-hero-minimap-icon hero-id={dqdq[1].class_id ?? 2} no-hover-scale={true} class={dqdq[1].team == 2 ?"prettydropshadowblue" : "prettydropshadowarch"} style={`grid-row:${x+1} / span 1`}> </dl-hero-minimap-icon>
 
 				{/if}
 			{/each}

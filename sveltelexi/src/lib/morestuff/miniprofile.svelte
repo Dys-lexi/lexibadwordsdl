@@ -21,10 +21,10 @@
 	let {
 		account_id,
 		moredata = [],
-		winrate
+		winrate = null
 	}: {
 		account_id: number;
-		winrate: number;
+		winrate?: number | null;
 		moredata?: string[];
 	} = $props();
 	let profilestuff = $derived(
@@ -72,18 +72,21 @@
 			<Hover>
 				<Profile
 					{account_id}
-					moredata={[
+					moredata={winrate &&[
 						...moredata,
 						`${winrate.toLocaleString(undefined, {
 							style: 'percent',
 							maximumFractionDigits: 1
 						})} mutual winrate`
-					]}
+					] || moredata}
 				/></Hover
 			>
 		{/if}
+		{#if winrate}
 		<div class="playedwithpercent playedwithbad"></div>
+		
 		<div class="playedwithpercent" style={`height: ${winrate * 100}%`}></div>
+	{/if}
 		{#await profilestuff}
 			<img
 				src={`https://avatars.fastly.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb.jpg`}

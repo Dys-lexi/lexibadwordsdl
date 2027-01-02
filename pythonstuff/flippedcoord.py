@@ -34,47 +34,59 @@ with querywrapper() as query:
         
 def getbrokengames(donotuse = []):
     time.sleep(1)
-    with querywrapper() as query:
-        print("pulling broken rows")
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s)",(int(time.time())-3600*6,donotuse))
-        print("pulled broken rows")
-        return list(map(lambda x: x[0],query.fetchall()))
+    try:
+        with querywrapper() as query:
+            print("pulling broken rows")
+            query.execute("SELECT match_id FROM match WHERE parsedcorrectly=false AND (unix IS NULL OR unix < %s) AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s)",(int(time.time())-3600*6,donotuse))
+            print("pulled broken rows")
+            return list(map(lambda x: x[0],query.fetchall()))
+    except:
+        error_console.print_exception(show_locals=True)
+        return []
 
 def getrealybrokengames(donotuse = []):
     time.sleep(1)
-    with querywrapper() as query:
-        print("pulling realy broken rows")
-        query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s) ORDER BY retrycount  ASC NULLS FIRST, unix NULLS FIRST, match_id LIMIT 10000",(int(time.time())-3600*6,donotuse))
-        print("pulled realy broken rows")
-        return list(map(lambda x: x[0],query.fetchall()))
+    try:
+        with querywrapper() as query:
+            print("pulling realy broken rows")
+            query.execute("SELECT match_id FROM match WHERE parsedcorrectly=true AND (unix IS NULL OR unix < %s) AND duration_s IS NULL AND (retrycount < 5 OR retrycount IS NULL) AND match_id <> ALL(%s) ORDER BY retrycount  ASC NULLS FIRST, unix NULLS FIRST, match_id LIMIT 10000",(int(time.time())-3600*6,donotuse))
+            print("pulled realy broken rows")
+            return list(map(lambda x: x[0],query.fetchall()))
+    except:
+        error_console.print_exception(show_locals=True)
+        return []
 
 def getmissingmatchids(donotuse=()):
     time.sleep(1)
-    print("pulling missing match_ids")
-    cutoff = int(time.time()) - 2 * 24 * 3600
-    with querywrapper() as query:
-        # Estimate age by ID. Rows without a duration can store a retry time in unix.
-        query.execute("""
-            SELECT match_id, next_id
-            FROM (
-                SELECT match_id, lead(match_id) OVER (ORDER BY match_id) AS next_id
-                FROM match
-                WHERE match_id <= (
-                    SELECT max(match_id) FROM match
-                    WHERE duration_s IS NOT NULL AND unix < %s
-                )
-            ) AS neighbors
-            WHERE next_id > match_id + 1 LIMIT 10000
-        """, (cutoff,))
-        gaps = query.fetchall()
-    excluded = set(donotuse)
-    print("pulled missing matches")
-    return [
-        missing_id
-        for match_id, next_id in gaps
-        for missing_id in range(match_id + 1, next_id)
-        if missing_id not in excluded
-    ]
+    try:
+        print("pulling missing match_ids")
+        cutoff = int(time.time()) - 2 * 24 * 3600
+        with querywrapper() as query:
+            # Estimate age by ID. Rows without a duration can store a retry time in unix.
+            query.execute("""
+                SELECT match_id, next_id
+                FROM (
+                    SELECT match_id, lead(match_id) OVER (ORDER BY match_id) AS next_id
+                    FROM match
+                    WHERE match_id <= (
+                        SELECT max(match_id) FROM match
+                        WHERE duration_s IS NOT NULL AND unix < %s
+                    )
+                ) AS neighbors
+                WHERE next_id > match_id + 1 LIMIT 10000
+            """, (cutoff,))
+            gaps = query.fetchall()
+        excluded = set(donotuse)
+        print("pulled missing matches")
+        return [
+            missing_id
+            for match_id, next_id in gaps
+            for missing_id in range(match_id + 1, next_id)
+            if missing_id not in excluded
+        ]
+    except:
+        error_console.print_exception(show_locals=True)
+        return []
 
 def wrapper(func,*stuff):
     return func, func(*stuff)
@@ -131,7 +143,7 @@ def getnewgames():
             print("failed to parse match metadata")
             time.sleep(60)
             continue
-        response = list(map(lambda x: x["match_id"],r.json()))
+        response = list(set(map(lambda x: x["match_id"],r.json())))
         # print("meow")
         # with querywrapper() as query:
         #     query.execute("SELECT match_id FROM match WHERE parsedcorrectly = true AND match_id = ANY(%s)",(list(response),))
@@ -292,13 +304,14 @@ def parsegame(game,whoparsed):
         # print("saving game",game["match"]["match_id"])
 
         with querywrapper() as query:
-            query.execute("SELECT game_mode FROM match WHERE match_id = %s",(game["match"]["match_id"],))
-            hasalreadybeendone = query.fetchone()
-            if hasalreadybeendone and hasalreadybeendone[0]:
-                query.execute("INSERT INTO match (match_id,parsedcorrectly) VALUES (%s,%s) ON CONFLICT (match_id) DO UPDATE SET parsedcorrectly = %s",(game["match"]["match_id"],True,True))
-                query.commit()
-                print("big panic! tried to overwrite a saved row",game["match"]["match_id"])
-                return
+            with lock2:
+                query.execute("SELECT game_mode FROM match WHERE match_id = %s",(game["match"]["match_id"],))
+                hasalreadybeendone = query.fetchone()
+                if hasalreadybeendone and hasalreadybeendone[0]:
+                    query.execute("INSERT INTO match (match_id,parsedcorrectly) VALUES (%s,%s) ON CONFLICT (match_id) DO UPDATE SET parsedcorrectly = %s",(game["match"]["match_id"],True,True))
+                    query.commit()
+                    print("big panic! tried to overwrite a saved row",game["match"]["match_id"])
+                    return
             query.execute("DELETE FROM match WHERE match_id = %s",(game["match"]["match_id"],))
             query.execute("INSERT INTO match (match_id,parsedcorrectly,unix) VALUES (%s,%s,%s)",(game["match"]["match_id"],False,int(time.time())))
             # query.commit()
@@ -424,6 +437,7 @@ def main():
     CORS(app, resources={r"/*": {"origins": ["*.lexi.tf","lexi.tf","*"] or "*"}})
     serve(app, host="0.0.0.0", port=3441, threads=20, connection_limit=200) 
 lock = threading.Lock()
+lock2 = threading.Lock()
 app = Flask(__name__)
 games = getnewgames()
 parser = ThreadPoolExecutor(max_workers=10)
